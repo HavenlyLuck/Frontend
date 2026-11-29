@@ -16,6 +16,12 @@ export function isSoldOutRaffle(p: RaffleProductResponse): boolean {
   return p.status === "completed" || p.remaining_slots <= 0;
 }
 
+// 응모 진행률(판매된 장 수 / 전체). 내림이라 다 팔리기 전에는 100%가 뜨지 않는다
+export function rafflePercent(p: Pick<RaffleProductResponse, "sold_slots" | "total_slots">): number {
+  if (p.total_slots <= 0) return 0;
+  return Math.min(100, Math.floor((p.sold_slots / p.total_slots) * 100));
+}
+
 // 천운이 직접 올린 응모 ("천운 공식" 배지) — 고객이 상점 상품을 모금으로 전환해서 연 응모가 아닌 것
 export function isOfficialRaffle(p: RaffleProductResponse): boolean {
   return p.funding_store_product_id == null;

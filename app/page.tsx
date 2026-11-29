@@ -15,7 +15,7 @@ import StoreProductCard from "@/components/StoreProductCard";
 import KujiCard from "@/components/KujiCard";
 import HomeHero, { WinnerTicker } from "@/components/HomeHero";
 import { fetchKujiList, type KujiListItem } from "@/lib/kujiList";
-import { formatRaffleCountdown, getListedRaffles, isListedRaffleVisible, isOfficialRaffle, isSoldOutRaffle } from "@/lib/raffle";
+import { formatRaffleCountdown, getListedRaffles, isListedRaffleVisible, isOfficialRaffle, isSoldOutRaffle, rafflePercent } from "@/lib/raffle";
 import OfficialBadge from "@/components/OfficialBadge";
 import EmojiIcon from '@/components/EmojiIcon'
 
@@ -23,7 +23,7 @@ import EmojiIcon from '@/components/EmojiIcon'
 
 
 function RaffleHomeCard({ rp, remainingSeconds }: { rp: RaffleProductResponse; remainingSeconds: number }) {
-  const soldPct = rp.total_slots > 0 ? Math.min(100, Math.round((rp.sold_slots / rp.total_slots) * 100)) : 0;
+  const soldPct = rafflePercent(rp);
   const soldOut = isSoldOutRaffle(rp);
   const content = (
     <>
