@@ -16,6 +16,12 @@ export function isSoldOutRaffle(p: RaffleProductResponse): boolean {
   return p.status === "completed" || p.remaining_slots <= 0;
 }
 
+// 응모 진행률(판매된 장 수 / 전체). 내림이라 다 팔리기 전에는 100%가 뜨지 않는다
+export function rafflePercent(p: Pick<RaffleProductResponse, "sold_slots" | "total_slots">): number {
+  if (p.total_slots <= 0) return 0;
+  return Math.min(100, Math.floor((p.sold_slots / p.total_slots) * 100));
+}
+
 /*
  * 홈/응모 목록에 보여줄 응모 상품: 진행 중(매진 후 추첨 대기 포함) + 추첨이 끝난 지 하루가 안 된 상품.
  * 진행 중인 상품이 먼저, 매진 상품은 뒤로.
