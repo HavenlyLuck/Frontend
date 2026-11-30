@@ -1,16 +1,11 @@
 // 상품 사진 — 대표 사진(image_url) + 상세 사진(gallery_urls). 응모 상품 · 상점 상품 공통
-// 상세 화면의 "사진 더 보기"(components/ProductGallery.tsx)와 관리자 사진 관리(components/admin/ProductPhotosModal.tsx)가 쓴다
+// 상세 화면의 "상품 상세보기"(components/ProductDetailPhotos.tsx)와 관리자 사진 관리(components/admin/ProductPhotosModal.tsx)가 쓴다
 
 import { API_URL, ApiError, apiFetch, request, type RaffleProductResponse, type StoreProductResponse } from './api'
 
 export const MAX_GALLERY = 10
 
 export type GalleryTarget = { kind: 'raffle'; id: number } | { kind: 'store'; id: number }
-
-// 보여 줄 사진 전부 — 대표 사진 먼저, 겹치는 주소는 한 번만
-export function productPhotos(p: { image_url: string | null; gallery_urls?: string[] }): string[] {
-  return Array.from(new Set([p.image_url, ...(p.gallery_urls ?? [])].filter((u): u is string => !!u)))
-}
 
 const basePath = (t: GalleryTarget) => (t.kind === 'raffle' ? `/raffles/${t.id}` : `/store-products/${t.id}`)
 
