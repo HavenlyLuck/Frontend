@@ -30,6 +30,8 @@ import ProductDescription from "@/components/ProductDescription";
 import { SHIPPING_NOTICE } from "@/lib/shipping";
 import { isRegular, isSoldOut, maxOrderQty } from "@/lib/storeStock";
 import { cloudinarySized } from "@/lib/image";
+import ProductGallery, { GalleryButton } from "@/components/ProductGallery";
+import { productPhotos } from "@/lib/productGallery";
 import { ConfettiIcon, HeartIcon, WarningIcon } from "@phosphor-icons/react";
 
 // 일반 상점 구매 때 쌀포인트로 할인받을 수 있는 최대 비율 — 서버(STORE_POINT_DISCOUNT_RATE_PERCENT)와 같아야 한다
@@ -95,6 +97,7 @@ export default function ShopProductPage({
   }, [viewed?.store_product_id]);
   // 찜 상태 — 로그인했을 때만 서버에서 불러온다 (일반 상점 상품만 찜할 수 있다)
   const [isLiked, setIsLiked] = useState(false);
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null);   // 사진 더 보기 — 열려 있으면 보고 있는 사진 번호
   const [wishBusy, setWishBusy] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -264,6 +267,8 @@ export default function ShopProductPage({
     setModalOpen(false);
   };
 
+  const photos = productPhotos(product);
+
   return (
     <div>
       <div className="container">
@@ -281,7 +286,12 @@ export default function ShopProductPage({
           <div className="image-area">
             <div className="main-image">
               {product.image_url ? (
-                <img src={cloudinarySized(product.image_url, 1080)} alt={product.product_name} />
+                <img
+                  src={cloudinarySized(product.image_url, 1080)}
+                  alt={product.product_name}
+                  className="main-image-zoomable"
+                  onClick={() => setGalleryIndex(0)}
+                />
               ) : (
                 <div className="image-placeholder">
                   <PayTypeIcon type={product.pay_type} size={64} />
@@ -298,6 +308,7 @@ export default function ShopProductPage({
                   <HeartIcon size={20} weight={isLiked ? "fill" : "regular"} />
                 </button>
               )}
+              <GalleryButton count={photos.length} onClick={() => setGalleryIndex(0)} />
             </div>
           </div>
 
@@ -628,6 +639,9 @@ export default function ShopProductPage({
         )}
       </div>
 
+      {galleryIndex !== null && (
+        <ProductGallery photos={photos} alt={product.product_name} startIndex={galleryIndex} onClose={() => setGalleryIndex(null)} />
+      )}
     </div>
   );
 }

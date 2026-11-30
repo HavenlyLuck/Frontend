@@ -29,6 +29,8 @@ import { SHIPPING_FEE_TEXT } from "@/lib/shipping";
 import { STORAGE_KEEP_DAYS } from "@/lib/storageExpiry";
 import ProductDescription from "@/components/ProductDescription";
 import { cloudinarySized } from "@/lib/image";
+import ProductGallery, { GalleryButton } from "@/components/ProductGallery";
+import { productPhotos } from "@/lib/productGallery";
 import { notifyPointsUpdated } from "@/hooks/useMyPoints";
 import { addRaffleToWishlist, getMyRaffleWishlist, removeRaffleFromWishlist } from "@/lib/wishlist";
 import EmojiIcon from '@/components/EmojiIcon'
@@ -97,6 +99,7 @@ export default function RaffleProductPage({
 
   // 찜 상태 — 서버에 저장된 내 찜 목록에 이 응모가 있는지
   const [isLiked, setIsLiked] = useState(false);
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null);   // 사진 더 보기 — 열려 있으면 보고 있는 사진 번호
   const [wishBusy, setWishBusy] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -307,6 +310,8 @@ export default function RaffleProductPage({
     }
   };
 
+  const photos = productPhotos(product);
+
   return (
     <div>
       <div className="container">
@@ -324,7 +329,12 @@ export default function RaffleProductPage({
           <div className="image-area">
             <div className="main-image">
               {product.image_url ? (
-                <img src={cloudinarySized(product.image_url, 1080)} alt={product.product_name} />
+                <img
+                  src={cloudinarySized(product.image_url, 1080)}
+                  alt={product.product_name}
+                  className="main-image-zoomable"
+                  onClick={() => setGalleryIndex(0)}
+                />
               ) : (
                 <div className="image-placeholder">
                   <TicketIcon size={72} weight="thin" />
@@ -339,6 +349,7 @@ export default function RaffleProductPage({
               >
                 <HeartIcon size={20} weight={isLiked ? "fill" : "regular"} />
               </button>
+              <GalleryButton count={photos.length} onClick={() => setGalleryIndex(0)} />
             </div>
             {/* 아직 응모 중일 때만 — 친구를 불러 빨리 채우기 */}
             {product.status === "open" && !soldOut && (
@@ -683,6 +694,9 @@ export default function RaffleProductPage({
         )}
       </div>
 
+      {galleryIndex !== null && (
+        <ProductGallery photos={photos} alt={product.product_name} startIndex={galleryIndex} onClose={() => setGalleryIndex(null)} />
+      )}
     </div>
   );
 }

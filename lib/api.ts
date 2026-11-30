@@ -339,6 +339,7 @@ export interface RaffleProductResponse {
   total_slots: number
   sold_slots: number
   image_url: string | null
+  gallery_urls?: string[]   // 상세 사진 ("사진 더 보기", 대표 사진 제외) — lib/productGallery.ts
   // funding: 상점 상품의 응모 전환 모금 중 (응모 목록에는 전환된 뒤에 나온다)
   status: 'funding' | 'open' | 'completed' | 'cancelled'
   starts_at: string
@@ -511,6 +512,7 @@ export interface StoreProductResponse {
   price: number
   stock: number
   image_url: string | null
+  gallery_urls?: string[]   // 상세 사진 ("사진 더 보기", 대표 사진 제외) — lib/productGallery.ts
   funding_disabled?: boolean   // 응모 전환 막기 (랜덤 상품 등) — 상세에 응모 전환 칸이 안 나온다
   // 판매 방식 (결제·쌀포인트 상점 모두) — limited: 남은 개수 표시·다 팔리면 매진 / regular: 개수 없이 계속 판매.
   // TODO(백엔드): 아직 안 보내면 모두 한정으로 본다 (lib/storeStock.ts)

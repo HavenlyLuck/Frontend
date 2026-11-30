@@ -9282,3 +9282,309 @@ a.home-hero-card:hover .home-hero-card-cta { background: var(--accent-hover); }
   .product-layout > .image-area > .invite-card { order: 2; margin-top: 0; }
   .product-layout:has(> .image-area > .invite-card) > .product-notices { order: 3; }
 }
+
+/* ── 상품 사진 더 보기 (components/ProductGallery.tsx) ───────────────── */
+.main-image-zoomable {
+  cursor: zoom-in;
+}
+
+.gallery-open-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.15s;
+}
+.gallery-open-btn:hover {
+  background: rgba(0, 0, 0, 0.78);
+}
+.gallery-open-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 11px;
+  text-align: center;
+}
+
+.gallery-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.92);
+  animation: gallery-fade 0.15s ease-out;
+}
+@keyframes gallery-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.gallery-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  color: #fff;
+  flex-shrink: 0;
+}
+.gallery-counter {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.gallery-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+.gallery-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.gallery-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 64px;
+  touch-action: pan-y;
+}
+.gallery-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+.gallery-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+.gallery-nav:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+.gallery-nav.prev { left: 12px; }
+.gallery-nav.next { right: 12px; }
+.gallery-thumbs {
+  display: flex;
+  gap: 8px;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  overflow-x: auto;
+  justify-content: safe center;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.gallery-thumbs::-webkit-scrollbar {
+  display: none;
+}
+.gallery-thumb {
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.15s, border-color 0.15s;
+}
+.gallery-thumb.active {
+  opacity: 1;
+  border-color: #fff;
+}
+.gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 768px) {
+  .gallery-stage {
+    padding: 0;
+  }
+  .gallery-nav {
+    width: 36px;
+    height: 36px;
+    background: rgba(0, 0, 0, 0.45);
+  }
+  .gallery-nav.prev { left: 8px; }
+  .gallery-nav.next { right: 8px; }
+  .gallery-open-btn {
+    right: 10px;
+    bottom: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+}
+
+/* ── 관리자 사진 관리 (components/admin/ProductPhotosModal.tsx) ──────── */
+.review-modal.photos-modal {
+  max-width: 620px;
+}
+.photos-modal-name {
+  margin: -6px 0 18px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.photos-section {
+  margin-bottom: 20px;
+}
+.photos-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.photos-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+.photos-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.photos-main img,
+.photos-empty {
+  width: 110px;
+  height: 110px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+}
+.photos-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+.photos-cell {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+}
+.photos-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photos-cell-no {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.photos-cell-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 4px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+}
+.photos-cell-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+}
+.photos-cell-actions button.danger {
+  background: rgba(217, 51, 71, 0.85);
+}
+.photos-cell-actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.photos-add {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.photos-add small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+.photos-add:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.photos-error {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--danger);
+}
