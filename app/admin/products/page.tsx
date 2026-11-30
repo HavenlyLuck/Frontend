@@ -22,7 +22,7 @@ import { fetchCatalog, type CatalogItem } from '@/lib/catalog'
 import { cancelRaffle, closeKuji, deleteStore, setStoreStock } from '@/lib/productActions'
 import CatalogPicker from '@/components/admin/CatalogPicker'
 import ProductPhotosModal from '@/components/admin/ProductPhotosModal'
-import type { GalleryTarget } from '@/lib/productGallery'
+import { replaceKujiImage, type GalleryTarget } from '@/lib/productGallery'
 import { fetchSalesSnapshot, formatSaleTime, type SaleLogEntry, type SalesSnapshot } from '@/lib/adminSales'
 
 // 판매 상태 탭 — 판매중: 지금 팔고 있음 / 판매완료: 한 번이라도 팔린 것(팔리는 순간부터, 판매중과 겹칠 수 있음) /
@@ -224,9 +224,31 @@ export default function AdminProductsPage() {
     }
   }
 
-  // 사진 관리 — 응모 · 상점 상품만 (쿠지는 상품별 사진이 따로 있어 제외). 끝난 상품도 상세 화면은 남아 있어 언제든 바꿀 수 있다
+  // 사진 관리 — 응모 · 상점은 대표 사진 + 상세 사진, 쿠지는 대표 사진(목록 카드 · 상세 배너)만. 끝난 상품도 상세 화면은 남아 있어 언제든 바꿀 수 있다
   function renderPhotoButton(p: Product) {
-    if (p.type === '쿠지') return null
+    if (p.type === '쿠지') {
+      const key = `쿠지-photo-${p.id}`
+      return (
+        <label style={{ ...actionBtn(false), display: 'inline-flex', alignItems: 'center' }}>
+          {actionBusy === key ? '올리는 중...' : '대표 사진 바꾸기'}
+          <input
+            type="file"
+            accept="image/*"
+            hidden
+            disabled={!!actionBusy}
+            onChange={e => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              runProductAction(key, async () => {
+                const updated = await replaceKujiImage(adminToken!, p.id, file)
+                setKujiSets(prev => prev.map(k => (k.kuji_set_id === updated.kuji_set_id ? updated : k)))
+              })
+            }}
+          />
+        </label>
+      )
+    }
     const target: GalleryTarget = p.type === '응모' ? { kind: 'raffle', id: p.id } : { kind: 'store', id: p.id }
     const count = p.type === '응모'
       ? raffleProducts.find(r => r.raffle_product_id === p.id)?.gallery_urls?.length ?? 0
