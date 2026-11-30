@@ -21,6 +21,8 @@ import {
 import { fetchCatalog, type CatalogItem } from '@/lib/catalog'
 import { cancelRaffle, closeKuji, deleteStore, setStoreStock } from '@/lib/productActions'
 import CatalogPicker from '@/components/admin/CatalogPicker'
+import ProductPhotosModal from '@/components/admin/ProductPhotosModal'
+import type { GalleryTarget } from '@/lib/productGallery'
 import { fetchSalesSnapshot, formatSaleTime, type SaleLogEntry, type SalesSnapshot } from '@/lib/adminSales'
 
 // 판매 상태 탭 — 판매중: 지금 팔고 있음 / 판매완료: 한 번이라도 팔린 것(팔리는 순간부터, 판매중과 겹칠 수 있음) /
@@ -52,6 +54,7 @@ const lightInput: React.CSSProperties = { background: 'var(--surface)', border: 
 // 관리자 확인은 app/admin/layout.tsx(AdminShell)가 한다
 export default function AdminProductsPage() {
   const adminToken: string | null = useAdminToken()
+  const [photoTarget, setPhotoTarget] = useState<GalleryTarget | null>(null)   // 사진 관리 창 (응모 · 상점 상품)
   const authChecked = true
 
   const [raffleProducts, setRaffleProducts] = useState<RaffleProductResponse[]>([])
@@ -219,6 +222,20 @@ export default function AdminProductsPage() {
       tone: isRegular(sp) ? 'var(--text)' : sp.stock === 0 ? 'var(--danger)' : sp.stock <= 3 ? 'var(--gold)' : 'var(--text)',
       ended: isSoldOut(sp),
     }
+  }
+
+  // 사진 관리 — 응모 · 상점 상품만 (쿠지는 상품별 사진이 따로 있어 제외). 끝난 상품도 상세 화면은 남아 있어 언제든 바꿀 수 있다
+  function renderPhotoButton(p: Product) {
+    if (p.type === '쿠지') return null
+    const target: GalleryTarget = p.type === '응모' ? { kind: 'raffle', id: p.id } : { kind: 'store', id: p.id }
+    const count = p.type === '응모'
+      ? raffleProducts.find(r => r.raffle_product_id === p.id)?.gallery_urls?.length ?? 0
+      : storeProducts.find(s => s.store_product_id === p.id)?.gallery_urls?.length ?? 0
+    return (
+      <button disabled={!!actionBusy} style={actionBtn(false)} onClick={() => setPhotoTarget(target)}>
+        {count > 0 ? `사진 관리 · 상세 ${count}장` : '사진 관리'}
+      </button>
+    )
   }
 
   function renderProductActions(p: Product) {
@@ -1177,7 +1194,7 @@ export default function AdminProductsPage() {
                     )}
                     <div className="admin-prow-sub">{info.sub}</div>
                   </div>
-                  <div className="admin-prow-actions">{renderProductActions(p)}</div>
+                  <div className="admin-prow-actions">{renderPhotoButton(p)}{renderProductActions(p)}</div>
                 </div>
               )
             })}
@@ -1201,6 +1218,29 @@ export default function AdminProductsPage() {
             <button onClick={() => setProductPage(currentPage + 1)} disabled={currentPage === pageCount} aria-label="다음 페이지">›</button>
           </div>
         )}
+
+        {photoTarget && adminToken && (() => {
+          const product = photoTarget.kind === 'raffle'
+            ? raffleProducts.find(r => r.raffle_product_id === photoTarget.id)
+            : storeProducts.find(sp => sp.store_product_id === photoTarget.id)
+          if (!product) return null
+          return (
+            <ProductPhotosModal
+              token={adminToken}
+              target={photoTarget}
+              product={product}
+              onClose={() => setPhotoTarget(null)}
+              onUpdated={updated => {
+                // 서버가 돌려준 상품으로 바꾸되, 목록에서만 쓰는 값(관리자 판매 수 등)은 그대로 둔다
+                if (photoTarget.kind === 'raffle') {
+                  setRaffleProducts(prev => prev.map(r => (r.raffle_product_id === photoTarget.id ? { ...r, ...(updated as RaffleProductResponse) } : r)))
+                } else {
+                  setStoreProducts(prev => prev.map(sp => (sp.store_product_id === photoTarget.id ? { ...sp, image_url: updated.image_url, gallery_urls: updated.gallery_urls } : sp)))
+                }
+              }}
+            />
+          )
+        })()}
     </div>
   )
 }
