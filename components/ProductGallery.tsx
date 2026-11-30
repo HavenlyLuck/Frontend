@@ -2,20 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CaretLeftIcon, CaretRightIcon, ImagesIcon, XIcon } from '@phosphor-icons/react'
+import { CaretLeftIcon, CaretRightIcon, XIcon } from '@phosphor-icons/react'
 import { cloudinarySized } from '@/lib/image'
 
-// 상품 상세 "사진 더 보기" — 대표 사진 위 버튼 + 전체 화면 사진 보기.
-// 사진이 1장뿐이면 버튼을 그리지 않는다 (상세 사진을 아직 안 올린 상품)
-export function GalleryButton({ count, onClick }: { count: number; onClick: () => void }) {
-  if (count <= 1) return null
-  return (
-    <button type="button" className="gallery-open-btn" onClick={onClick} aria-label={`사진 ${count}장 모두 보기`}>
-      <ImagesIcon size={15} weight="fill" /> 사진 더 보기 <span className="gallery-open-count">{count}</span>
-    </button>
-  )
-}
-
+// 상품 사진 전체 화면 보기 — 상세 사진(components/ProductDetailPhotos.tsx)을 누르면 열린다
 export default function ProductGallery({ photos, alt, startIndex = 0, onClose }: {
   photos: string[]
   alt: string
