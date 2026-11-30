@@ -10,7 +10,7 @@ import {
 
 type Product = RaffleProductResponse | StoreProductResponse
 
-// 관리자 상품 사진 관리 — 대표 사진 바꾸기, 상세 사진("사진 더 보기") 올리기 · 순서 바꾸기 · 빼기.
+// 관리자 상품 사진 관리 — 대표 사진 바꾸기, 상세 사진("상품 상세보기") 올리기 · 순서 바꾸기 · 빼기.
 // 바꿀 때마다 바로 서버에 저장하고, 바뀐 상품을 onUpdated로 돌려준다
 export default function ProductPhotosModal({ token, target, product, onUpdated, onClose }: {
   token: string
@@ -84,7 +84,7 @@ export default function ProductPhotosModal({ token, target, product, onUpdated, 
         <section className="photos-section">
           <div className="photos-section-head">
             <span>상세 사진 {gallery.length}/{MAX_GALLERY}</span>
-            <span className="photos-hint">상세 화면 &quot;사진 더 보기&quot;에서 대표 사진 다음에 이 순서로 나와요</span>
+            <span className="photos-hint">상세 화면 &quot;상품 상세보기&quot;를 펼치면 이 순서로 나와요</span>
           </div>
           <div className="photos-grid">
             {gallery.map((url, i) => (

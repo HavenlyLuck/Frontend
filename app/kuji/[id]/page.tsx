@@ -320,9 +320,10 @@ function KujiProductView({ product }: { product: KujiProduct }) {
           <span>{product.title}</span>
         </div>
 
-        <div style={{ borderRadius: 16, overflow: 'hidden', marginBottom: 20, position: 'relative', height: 'clamp(240px, 34vw, 420px)' }}>
-          <img src={cloudinarySized(product.banner, 1400)} alt={product.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.75), rgba(0,0,0,0.1))' }} />
+        {/* 배너는 원본 비율 그대로 가로를 꽉 채운다 — 잘리지 않게 높이를 고정하지 않는다 */}
+        <div style={{ borderRadius: 16, overflow: 'hidden', marginBottom: 20, position: 'relative' }}>
+          <img src={cloudinarySized(product.banner, 1600)} alt={product.title} style={{ display: 'block', width: '100%', height: 'auto' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.7), rgba(0,0,0,0) 35%)' }} />
           <div style={{ position: 'absolute', left: 20, bottom: 16, color: '#fff' }}>
             <span style={{ fontSize: 12, fontWeight: 700, background: 'rgba(22, 24, 29, 0.72)', padding: '4px 10px', borderRadius: 20, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               <GiftIcon size={12} weight="fill" color="var(--gold)" /> {closed ? '쿠지 종료' : '쿠지 진행 중'}

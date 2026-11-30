@@ -11,7 +11,7 @@ export default function KujiCard({ item }: { item: KujiListItem }) {
   return (
     <Link className={`product-card-home${item.soldOut ? ' is-soldout' : ''}`} href={item.href}>
       <div className="card-img">
-        <CardImage src={item.img} alt={item.alt} />
+        <CardImage src={item.img} alt={item.alt} fit="cover" />
         {item.soldOut && <div className="card-soldout-stamp"><span>SOLD OUT</span></div>}
       </div>
       <div className="card-body">
