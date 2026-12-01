@@ -23,6 +23,7 @@ export interface CatalogItem {
   description: string
   purchasedQty: number      // 지금까지 매입한 개수 (등록용 빈 기록 제외)
   avgUnitCost: number       // 매입 단가 평균(원)
+  postedIn: string[]        // 지금 판매 중인 곳 (응모 · 상점(일반) · 상점(쌀포인트) · 쿠지) — 비면 아무 데도 안 올라감
 }
 
 // 매입 정보 없이 등록할 때 서버에 품목만 만드는 API가 없어서 넣는 빈 입고 기록 — 매입으로 세지 않는다
@@ -36,6 +37,7 @@ function toCatalogItem(i: InventoryItemResponse): CatalogItem {
     id: i.item_id, name: i.name, imageUrl: i.image_url, description: i.description ?? '',
     purchasedQty: onlyPlaceholder ? 0 : i.total_received,
     avgUnitCost: i.avg_unit_cost,
+    postedIn: i.posted_in ?? [],
   }
 }
 

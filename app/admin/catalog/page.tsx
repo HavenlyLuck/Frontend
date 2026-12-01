@@ -186,10 +186,12 @@ export default function AdminCatalogPage() {
             const stockOpen = openStock?.id === it.id
             return (
               <div key={it.id} className="admin-prow-group">
-              <div className="admin-prow no-status">
+              {/* 지금 어딘가에 올라가 있는 상품은 배경을 살짝 다르게 + 올라간 곳 표시 */}
+              <div className={`admin-prow no-status${it.postedIn.length > 0 ? ' is-posted' : ''}`}>
                 <div className="admin-prow-thumb">{it.imageUrl ? <img src={it.imageUrl} alt="" /> : null}</div>
                 <div className="admin-prow-main">
                   <div className="admin-prow-title">{it.name}</div>
+                  {it.postedIn.length > 0 && <span className="catalog-posted-tag">{it.postedIn.join(' · ')} 게시 중</span>}
                   <div className="admin-prow-meta">
                     <span style={{ color: filled === 0 ? 'var(--gold)' : undefined }}>
                       {filled === 0 ? '상품정보제공고시 비어 있음' : `상품정보제공고시 ${filled} / ${PRODUCT_INFO_FIELDS.length}항목`}

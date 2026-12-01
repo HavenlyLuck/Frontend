@@ -76,21 +76,29 @@ export default function CatalogPicker({ items, selectedId, onSelect, compact }: 
                 <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: 10 }}>
                   {items.length === 0 ? <>등록된 상품이 없어요. <Link href="/admin/catalog" style={{ color: 'var(--accent-fg)' }}>상품 등록</Link>에서 먼저 올려 주세요.</> : '찾는 상품이 없어요.'}
                 </div>
-              ) : list.map(i => (
-                <button
-                  key={i.id}
-                  type="button"
-                  onClick={() => { onSelect(i); setOpen(false); setQuery('') }}
-                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', border: 'none', borderRadius: 8, padding: 8, background: 'none', color: 'inherit', cursor: 'pointer' }}
-                  onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-subtle)' }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'none' }}
-                >
-                  {i.imageUrl
-                    ? <img src={i.imageUrl} alt="" style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
-                    : <span style={{ width: 34, height: 34, borderRadius: 6, background: 'var(--bg-subtle)', flexShrink: 0 }} />}
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--text)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.name}</span>
-                </button>
-              ))}
+              ) : list.map(i => {
+                // 지금 어딘가에 올라가 있는 상품은 배경을 살짝 다르게 + 올라간 곳 표시 (아무 데도 안 올라간 상품과 구분)
+                const posted = i.postedIn.length > 0
+                const bg = posted ? 'var(--catalog-posted-bg)' : 'none'
+                return (
+                  <button
+                    key={i.id}
+                    type="button"
+                    onClick={() => { onSelect(i); setOpen(false); setQuery('') }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', border: 'none', borderRadius: 8, padding: 8, background: bg, color: 'inherit', cursor: 'pointer' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-subtle)' }}
+                    onMouseLeave={e => { e.currentTarget.style.background = bg }}
+                  >
+                    {i.imageUrl
+                      ? <img src={i.imageUrl} alt="" style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
+                      : <span style={{ width: 34, height: 34, borderRadius: 6, background: 'var(--bg-subtle)', flexShrink: 0 }} />}
+                    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.name}</span>
+                      {posted && <span className="catalog-posted-tag">{i.postedIn.join(' · ')} 게시 중</span>}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           </div>
         </>

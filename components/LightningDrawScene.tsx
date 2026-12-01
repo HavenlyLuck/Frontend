@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { maskNickname } from '@/lib/mask'
 import {
   AVATAR_H, AVATAR_SCALE, CLOUD_Y, WORLD_H, WORLD_W,
   buildCloudSprites, buildScene, drawAvatar, drawAvatarEffects, fillPixelEllipse, hash01, plotLine, strokePixelCircle,
@@ -71,7 +72,9 @@ export default function LightningDrawScene({ seed, myEntryNumbers, winnerEntryNu
 
   const meIsWinner = myEntryNumbers.includes(winnerEntryNumber)
   // 닉네임이 없으면(데모, 예전 서버) 응모 번호로 대신한다
-  const winnerNickname = entrants?.find(e => e.entryNumber === winnerEntryNumber)?.nickname
+  // 남의 닉네임은 가운데를 가린다(문의·공모전과 같은 규칙, lib/mask.ts) — 내가 당첨됐으면 내 닉네임은 그대로
+  const rawWinnerNickname = entrants?.find(e => e.entryNumber === winnerEntryNumber)?.nickname
+  const winnerNickname = rawWinnerNickname && !meIsWinner ? maskNickname(rawWinnerNickname) : rawWinnerNickname
   const myEntryNumber = myEntryNumbers[0]
 
   useEffect(() => {
@@ -92,7 +95,8 @@ export default function LightningDrawScene({ seed, myEntryNumbers, winnerEntryNu
     const tl = timeline(scene)
     const { me, winner } = scene
     // 내가 당첨돼도 닉네임으로 보여준다 — 닉네임이 없으면(데모, 미리보기) '나' 또는 응모 번호
-    const winnerName = winner.nickname ? `당첨! ${winner.nickname}` : me === winner ? '당첨! 나' : `당첨 #${winnerEntryNumber}`
+    const winnerShown = winner.nickname ? (me === winner ? winner.nickname : maskNickname(winner.nickname)) : ''
+    const winnerName = winnerShown ? `당첨! ${winnerShown}` : me === winner ? '당첨! 나' : `당첨 #${winnerEntryNumber}`
 
     // 장면은 WORLD 좌표로 그리되 캔버스는 3배로 — 캐릭터 그림(장면 1/3칸 단위)이 뭉개지지 않게.
     // 배경·구름·번개는 3배로 늘어날 뿐 모양은 그대로다.
@@ -391,7 +395,7 @@ export default function LightningDrawScene({ seed, myEntryNumbers, winnerEntryNu
       if (ds < 600) {
         for (const m of scene.cast) {
           if (m === me || (m === winner && winnerLabelOn)) continue
-          const name = m.nickname?.trim() ?? ''
+          const name = m.nickname?.trim() ? maskNickname(m.nickname.trim()) : ''   // 남의 닉네임은 가운데를 가린다
           if (!name && !tickets(m)) continue
           drawLabel(name, m, cam, scale, ox, oy, 'name', dpr, name ? tickets(m) : tickets(m).trim())
         }
