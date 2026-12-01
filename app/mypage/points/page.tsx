@@ -22,6 +22,7 @@ const REASON_LABEL: Record<PointTransactionReason, string> = {
   withdrawal: '탈퇴로 소멸',
   kuji_prize: '쿠지 당첨',
   storage_convert: '보관함 기한 전환',
+  attendance: '출석체크',
 }
 
 type Filter = 'all' | 'earn' | 'spend'

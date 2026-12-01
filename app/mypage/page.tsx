@@ -14,6 +14,7 @@ import {
   type AppNotification,
 } from "@/lib/notifications";
 import EmojiIcon from '@/components/EmojiIcon'
+import AttendanceCard from '@/components/AttendanceCard'
 
 export default function MyPage() {
   const { ssalPoint, ssalTicket } = useMyPoints();
@@ -49,6 +50,9 @@ export default function MyPage() {
           <div style={{ fontSize: 18, fontWeight: 700, color: "var(--text)" }}>{ssalTicket.toLocaleString()}장</div>
         </Link>
       </div>
+
+      {/* 출석체크 — 메인 배너의 "출석체크 하러 가기"가 #attendance로 바로 온다 */}
+      <AttendanceCard />
 
       {/* 최근 알림 */}
       <div className="mypage-section-header">

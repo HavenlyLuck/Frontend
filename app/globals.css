@@ -8194,8 +8194,20 @@ a.review-private-hint { flex-shrink: 0; text-decoration: underline; }
 .home-promo-head { grid-area: head; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .home-promo-art { grid-area: art; align-self: center; position: relative; }
 .home-promo-body { grid-area: body; margin-top: 36px; }
-.home-promo-cta { grid-area: cta; margin-top: 36px; }
-.home-promo-cta .hero-cta { display: inline-block; padding: 16px 34px; font-size: 18px; border-radius: 12px; }
+.home-promo-cta {
+  grid-area: cta;
+  margin-top: 36px;
+  /* 버튼이 여러 개면 모두 같은 너비 (가장 긴 버튼에 맞춘다) */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 12px;
+  width: fit-content;
+}
+.home-promo-cta .hero-cta { display: block; text-align: center; padding: 16px 34px; font-size: 18px; border-radius: 12px; }
+/* 오픈 기념 배너의 "출석체크 하러 가기" — 천운 공식 배지와 같은 금색으로 눈에 띄게 */
+.hero-cta.is-gold { background: linear-gradient(135deg, #ecd39a 0%, var(--gold) 100%); color: #2a1f0a; }
+.hero-cta.is-gold:hover { background: linear-gradient(135deg, #f3dfb0 0%, #ddbb7a 100%); }
 .home-promo-note { grid-area: note; margin: 28px 0 0; font-size: 13px; color: var(--text-tertiary); word-break: keep-all; }
 
 .home-promo-badge {
@@ -8360,7 +8372,8 @@ a.review-private-hint { flex-shrink: 0; text-decoration: underline; }
   .home-promo-gift-desc b { color: var(--text); }
   .home-promo-gift-line { justify-content: center; font-size: 15px; gap: 12px; }
   .home-promo-note { margin-top: 12px; font-size: 11.5px; }
-  .home-promo-cta { margin-top: 16px; }
+  .home-promo-cta { margin-top: 16px; margin-inline: auto; gap: 8px; }
+  .home-promo-cta .hero-cta { padding: 13px 20px; font-size: 15px; }
   .pixel-bubble { left: 0; font-size: 13px; }
   .home-hero-arrow { display: none; }
   .home-hero-dots { bottom: 12px; }
@@ -8924,6 +8937,82 @@ a.home-hero-card:hover .home-hero-card-cta { background: var(--accent-hover); }
   padding: 4px 0;
 }
 .mypage-point-cell + .mypage-point-cell { border-left: 1px solid var(--border); border-radius: 0; }
+
+/* 마이페이지 출석체크 (components/AttendanceCard.tsx) — 10칸 출석판, 마지막 칸은 쌀 응모권 */
+#attendance { scroll-margin-top: 140px; }
+.attendance-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 24px;
+}
+.attendance-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.attendance-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.attendance-title b { color: var(--accent-fg); }
+.attendance-sub { margin-top: 4px; font-size: 12.5px; color: var(--text-tertiary); word-break: keep-all; }
+.attendance-sub b { color: var(--text-secondary); font-weight: 700; }
+.attendance-btn {
+  flex-shrink: 0;
+  padding: 11px 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.attendance-btn:hover:not(:disabled) { background: var(--accent-hover); }
+.attendance-btn:disabled { background: var(--bg-subtle); color: var(--text-tertiary); cursor: default; }
+.attendance-board {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px;
+}
+.attendance-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 0 8px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-subtle);
+}
+.attendance-day { font-size: 11px; color: var(--text-tertiary); font-weight: 600; }
+.attendance-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--text-tertiary);
+}
+.attendance-prize { font-size: 10.5px; line-height: 1.3; color: var(--text-tertiary); white-space: nowrap; text-align: center; }
+.attendance-cell.is-gift .attendance-mark { font-size: 20px; }   /* 파란 쌀 응모권 아이콘 (EmojiIcon은 글자 크기를 따른다) */
+.attendance-cell.is-done { border-style: solid; border-color: var(--accent-tint-border); background: var(--accent-tint); }
+.attendance-cell.is-done .attendance-mark { background: var(--accent); color: #fff; }
+.attendance-cell.is-done .attendance-day { color: var(--accent-fg); }
+.attendance-cell.is-gift { border-color: var(--gold-tint-border); background: var(--gold-tint); }
+.attendance-cell.is-gift .attendance-mark { color: var(--gold); }
+.attendance-cell.is-gift .attendance-prize { color: var(--gold); font-weight: 700; }
+.attendance-cell.is-gift.is-done .attendance-mark { background: var(--gold); color: #2a1f0a; }
+.attendance-msg { margin-top: 14px; font-size: 13px; font-weight: 600; padding: 10px 12px; border-radius: 8px; }
+.attendance-msg.is-ok { color: var(--success); background: var(--success-tint); }
+.attendance-msg.is-gift { color: var(--gold); background: var(--gold-tint); }
+.attendance-msg.is-error { color: var(--danger); background: var(--danger-tint); }
+@media (max-width: 600px) {
+  .attendance-head { flex-direction: column; align-items: stretch; }
+  .attendance-btn { width: 100%; }
+  .attendance-board { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 .mypage-point-cell:hover { background: var(--bg-subtle); }
 
 /* 마이페이지 하위 화면(응모 내역·보관함 등) — 휴대폰에선 프로필을 한 줄로 줄여 본문이 바로 보이게 */
