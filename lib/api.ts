@@ -741,6 +741,7 @@ export interface InventoryItemResponse {
   available: number        // 아무 상품에도 안 쓴 수량 = total_received - reserved - sold
   avg_unit_cost: number    // 입고 단가의 수량 가중 평균(원)
   last_received_at: string | null
+  posted_in?: string[]     // 목록에서만: 지금 판매 중인 곳 ("응모", "상점(일반)", "상점(쌀포인트)", "쿠지") — 비면 아무 데도 안 올라감
 }
 
 export interface InventoryReceiptResponse {
