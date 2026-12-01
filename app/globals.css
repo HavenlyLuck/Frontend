@@ -1134,6 +1134,35 @@ a.product-card-home.is-soldout { cursor: pointer; }
   .official-badge.is-overlay { top: 6px; left: 6px; font-size: 10px; gap: 3px; padding: 2px 7px 2px 6px; }
 }
 
+/* "응모 전환 진행중" — 상점 상품의 응모 전환 모금 중 (components/StoreProductCard.tsx). 천운 공식 배지와 같은 모양, 붉은 톤 */
+.funding-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: #3a0d14;
+  background: linear-gradient(135deg, #f4b6ae 0%, #e87a7f 100%);
+  border-radius: 99px;
+  padding: 4px 10px;
+}
+.funding-badge.is-overlay {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  font-size: 11px;
+  padding: 3px 8px 3px 7px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 480px) {
+  .funding-badge.is-overlay { top: 6px; left: 6px; font-size: 10px; gap: 3px; padding: 2px 7px 2px 6px; }
+}
+
 .card-title {
   font-size: 14px;
   font-weight: 600;

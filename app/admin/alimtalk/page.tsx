@@ -20,6 +20,8 @@ const KIND_LABELS: Record<AlimtalkKind, string> = {
   raffle_sold_out: '응모 완성',
   raffle_failed: '응모 실패(자동 취소)',
   shipped: '배송 출발',
+  raffle_almost: '응모 80% 달성',
+  content_won: '콘텐츠 당첨 안내',
 }
 
 const STATUS_LABELS: Record<AlimtalkStatus, string> = {
@@ -59,6 +61,10 @@ function summary(m: AlimtalkMessageResponse): string {
       return `${name} · ${d.ticket_count}장 · ${d.refund}`
     case 'shipped':
       return `${name} · ${d.carrier} ${d.tracking_number}`
+    case 'raffle_almost':
+      return `${name} · ${d.ticket_count}장 · 진행 ${d.sold}/${d.total} (${d.percent}%) · 마감 ${d.ends_at}`
+    case 'content_won':
+      return `${d.content_name} · ${name}`
   }
 }
 

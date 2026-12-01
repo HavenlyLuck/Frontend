@@ -514,6 +514,7 @@ export interface StoreProductResponse {
   image_url: string | null
   gallery_urls?: string[]   // 상세 사진 ("상품 상세보기", 대표 사진 제외) — lib/productGallery.ts
   funding_disabled?: boolean   // 응모 전환 막기 (랜덤 상품 등) — 상세에 응모 전환 칸이 안 나온다
+  funding_active?: boolean     // 목록에서만: 응모 전환 모금이 진행 중 — 카드에 "응모 전환 진행중" 배지
   // 판매 방식 (결제·쌀포인트 상점 모두) — limited: 남은 개수 표시·다 팔리면 매진 / regular: 개수 없이 계속 판매.
   // TODO(백엔드): 아직 안 보내면 모두 한정으로 본다 (lib/storeStock.ts)
   sale_mode?: 'limited' | 'regular'
@@ -1400,7 +1401,7 @@ export function fundStoreWithFreeTickets(token: string, storeProductId: number, 
 }
 
 // ── 관리자 알림톡 (솔라피) ──
-export type AlimtalkKind = 'raffle_entered' | 'raffle_sold_out' | 'raffle_failed' | 'shipped'
+export type AlimtalkKind = 'raffle_entered' | 'raffle_sold_out' | 'raffle_failed' | 'shipped' | 'raffle_almost' | 'content_won'
 export type AlimtalkStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'skipped'
 
 export interface AlimtalkMessageResponse {

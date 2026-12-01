@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CreditCardIcon, GrainsIcon } from '@phosphor-icons/react'
+import { CreditCardIcon, GrainsIcon, TicketIcon } from '@phosphor-icons/react'
 import type { StoreCategory, StorePayType, StoreProductResponse } from '@/lib/api'
 import CardImage from './CardImage'
 import { isRegular, isSoldOut } from '@/lib/storeStock'
@@ -29,6 +29,12 @@ export default function StoreProductCard({ product: p }: { product: StoreProduct
           <CardImage src={p.image_url} alt={p.product_name} />
         ) : (
           <span style={{ display: 'flex', color: 'var(--text-tertiary)' }}><PayTypeIcon type={p.pay_type} size={44} /></span>
+        )}
+        {p.funding_active && (
+          <span className="funding-badge is-overlay">
+            <TicketIcon size={12} weight="fill" aria-hidden="true" />
+            응모 전환 진행중
+          </span>
         )}
         {soldOut && <div className="card-soldout-stamp"><span>품절</span></div>}
       </div>
