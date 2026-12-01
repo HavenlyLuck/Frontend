@@ -167,6 +167,7 @@ function OpenEventSlide() {
 
       <div className="home-promo-cta">
         <Link className="hero-cta" href="/eungmo">응모 보러 가기</Link>
+        <Link className="hero-cta is-gold" href="/mypage#attendance">출석체크 하러 가기</Link>
       </div>
       <p className="home-promo-note"><span className="pc-only">※ 쌀 응모권은 12/26까지 가입 시 1장 지급 · 친구 초대 응모권은 초대한 친구의 첫 결제 후 지급돼요</span><span className="m-only">※ 쌀 응모권은 12/26까지 가입 시 1장 · 친구 초대 응모권은 친구의 첫 결제 후 지급</span></p>
     </div>

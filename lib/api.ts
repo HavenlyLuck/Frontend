@@ -217,8 +217,8 @@ export interface PointsResponse {
 }
 
 // 쌀포인트 거래 내역 — 최신순. amount는 지급 +, 차감 -
-// store_discount: 상점 카드 결제 할인에 사용, store_discount_refund: 그 구매를 취소해 돌려받음, kuji_prize: 쿠지 쌀포인트 상 당첨, storage_convert: (쓰지 않음 — 보관 기한 전환은 쌀 응모권으로 준다)
-export type PointTransactionReason = 'store_purchase' | 'admin_grant' | 'raffle_consolation' | 'avatar_purchase' | 'store_discount' | 'store_discount_refund' | 'withdrawal' | 'kuji_prize' | 'storage_convert'
+// store_discount: 상점 카드 결제 할인에 사용, store_discount_refund: 그 구매를 취소해 돌려받음, kuji_prize: 쿠지 쌀포인트 상 당첨, storage_convert: (쓰지 않음 — 보관 기한 전환은 쌀 응모권으로 준다), attendance: 출석체크
+export type PointTransactionReason = 'store_purchase' | 'admin_grant' | 'raffle_consolation' | 'avatar_purchase' | 'store_discount' | 'store_discount_refund' | 'withdrawal' | 'kuji_prize' | 'storage_convert' | 'attendance'
 
 export interface PointTransactionResponse {
   transaction_id: number
@@ -238,6 +238,33 @@ export function getMyPointTransactions(token: string) {
 
 export function getMyPoints(token: string) {
   return request<PointsResponse>('/points/me', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+// 출석체크 — 한국 날짜로 하루 한 번 쌀포인트, 10일 연속이면 쌀 응모권 (components/AttendanceCard.tsx)
+export interface AttendanceStatusResponse {
+  checked_today: boolean
+  streak: number          // 지금 출석판에서 채운 칸 수 (0 ~ cycle_days)
+  cycle_days: number      // 출석판 칸 수 (10)
+  point_reward: number    // 출석 1번마다 쌀포인트
+  ticket_reward: number   // cycle_days일 연속이면 쌀 응모권 장수
+}
+
+export interface AttendanceCheckResponse extends AttendanceStatusResponse {
+  point_awarded: number
+  ticket_awarded: number  // 10칸째에만 1
+}
+
+export function getMyAttendance(token: string) {
+  return request<AttendanceStatusResponse>('/attendance/me', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+export function checkInAttendance(token: string) {
+  return request<AttendanceCheckResponse>('/attendance/check', {
+    method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
   })
 }
@@ -1358,10 +1385,10 @@ export function registerReferral(token: string, referralCode: string) {
 
 // first_purchase: 첫 구매 선물 응모권(related = 나를 추천한 사람), referral: 추천 응모권(related = 내가 추천한 사람),
 // signup_event: 오픈 이벤트 가입 선물, store_purchase: 쌀포인트 상점에서 산 응모권, idea_contest: 아바타 아이디어 공모전 수상,
-// storage_convert: 보관 기한 전환, review_photo: 사진 후기 보상
+// storage_convert: 보관 기한 전환, review_photo: 사진 후기 보상, attendance: 출석체크 10일 연속
 export interface FreeTicketResponse {
   free_ticket_id: number
-  kind: 'first_purchase' | 'referral' | 'signup_event' | 'store_purchase' | 'idea_contest' | 'storage_convert' | 'review_photo'
+  kind: 'first_purchase' | 'referral' | 'signup_event' | 'store_purchase' | 'idea_contest' | 'storage_convert' | 'review_photo' | 'attendance'
   related_nickname: string | null
   created_at: string
 }
