@@ -963,7 +963,7 @@ export default function AdminProductsPage() {
                 <div>
                   <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginBottom: 5 }}>응모 마감 기한</div>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    {[1, 2, 3].map(d => (
+                    {[1, 3, 7, 14].map(d => (
                       <button key={d} type="button" onClick={() => setDeadlineDays(d)} style={{
                         flex: 1, padding: '9px 0', borderRadius: 8, fontSize: 14, cursor: 'pointer',
                         border: `1px solid ${deadlineDays === d ? 'var(--accent-tint-border)' : 'var(--border-strong)'}`,
