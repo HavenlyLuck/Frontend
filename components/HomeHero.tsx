@@ -380,6 +380,8 @@ function timeAgo(ms: number): string {
 }
 
 const TICKER_MAX = 10;
+// 당첨 소식은 추첨 뒤 2일 동안만 띄운다 (지나면 내려간다)
+const TICKER_KEEP_MS = 2 * 24 * 60 * 60 * 1000;
 
 // 띠 한 칸 — 응모·쿠지를 같은 모양으로 맞춘 것
 interface TickerWin {
@@ -400,6 +402,22 @@ const kujiGradeLabel = (w: KujiRecentWin) =>
 // 쿠지: GET /kuji/recent-wins (실패하면 응모만 보인다)
 export function WinnerTicker() {
   const [wins, setWins] = useState<TickerWin[]>([]);
+  // 당첨 소식이 화면 폭 안에 다 들어가면 흐르지 않고 한 번만 보여준다 (같은 사람이 되풀이돼 보이지 않게)
+  const viewRef = useRef<HTMLDivElement>(null);
+  const lapRef = useRef<HTMLDivElement>(null);
+  const [scrolling, setScrolling] = useState(false);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    const lap = lapRef.current;
+    if (!view || !lap) return;
+    const measure = () => setScrolling(lap.scrollWidth > view.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(view);
+    ro.observe(lap);
+    return () => ro.disconnect();
+  }, [wins]);
 
   useEffect(() => {
     const raffle = getRaffleProducts("completed")
@@ -429,16 +447,20 @@ export function WinnerTicker() {
       )
       .catch(() => [] as TickerWin[]);
     Promise.all([raffle, kuji]).then(([a, b]) =>
-      setWins([...a, ...b].sort((x, y) => y.at - x.at).slice(0, TICKER_MAX)),
+      setWins(
+        [...a, ...b]
+          .filter((w) => Date.now() - w.at < TICKER_KEEP_MS)
+          .sort((x, y) => y.at - x.at)
+          .slice(0, TICKER_MAX),
+      ),
     );
   }, []);
 
   if (wins.length === 0) return null;
-  // 화면 폭보다 짧으면 흐르다 끊겨 보이니, 한 바퀴 분량이 넉넉해질 때까지 되풀이해 채운다
-  const lap = Array.from({ length: Math.ceil(8 / wins.length) }, () => wins).flat();
+  // 흐를 때만 같은 줄을 하나 더 붙여 끊김 없이 이어지게 한다 (넘치는 길이라 한 화면에 같은 소식이 두 번 보이지 않는다)
   const renderLap = (hidden: boolean) => (
-    <div className="win-ticker-lap" aria-hidden={hidden || undefined}>
-      {lap.map((p, i) => (
+    <div className="win-ticker-lap" aria-hidden={hidden || undefined} ref={hidden ? undefined : lapRef}>
+      {wins.map((p, i) => (
         <span className={`win-ticker-item${p.lastOne ? " is-last-one" : ""}`} key={`${p.key}-${i}`}>
           <LightningIcon size={13} weight="fill" />
           <span className="kind">[{p.kind}]</span>
@@ -454,10 +476,13 @@ export function WinnerTicker() {
   return (
     <div className="win-ticker" aria-label="최근 당첨 소식">
       <span className="win-ticker-label">당첨 소식</span>
-      <div className="win-ticker-view">
-        <div className="win-ticker-track" style={{ animationDuration: `${lap.length * 5}s` }}>
+      <div className="win-ticker-view" ref={viewRef}>
+        <div
+          className={`win-ticker-track${scrolling ? "" : " is-still"}`}
+          style={scrolling ? { animationDuration: `${wins.length * 5}s` } : undefined}
+        >
           {renderLap(false)}
-          {renderLap(true)}
+          {scrolling && renderLap(true)}
         </div>
       </div>
     </div>

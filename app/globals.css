@@ -8693,6 +8693,8 @@ a.home-hero-card:hover .home-hero-card-cta { background: var(--accent-hover); }
   animation: win-ticker linear infinite;
 }
 .win-ticker:hover .win-ticker-track { animation-play-state: paused; }
+/* 당첨 소식이 화면 안에 다 들어가면 흐르지 않고 한 번만 (components/HomeHero.tsx WinnerTicker) */
+.win-ticker-track.is-still { animation: none; }
 .win-ticker-lap {
   display: flex;
   align-items: center;
