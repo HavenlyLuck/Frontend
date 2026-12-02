@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BIZ_INFO, PolicyDoc, PolicySection } from "@/components/PolicyDoc";
 
-export const metadata: Metadata = { title: "개인정보처리방침" };
+export const metadata: Metadata = { title: "개인정보처리방침", alternates: { canonical: "/privacy" } };
 
 // 캐치시큐(처리방침 관리)로 만든 처리방침 원문을 옮긴 것 — 2026-11-06 시행본에 알림톡 위탁(솔라피·카카오)을 더한 2026-11-27 시행본.
 // 원본: https://app.catchsecu.com/document/P/1426d1f9196adf5 (캐치시큐 이용 기간이 끝나면 링크가 안 열릴 수 있어 사이트에 직접 둔다)

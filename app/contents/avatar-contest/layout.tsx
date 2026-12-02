@@ -1,5 +1,12 @@
+import type { Metadata } from 'next'
 import { AVATAR_CONTEST_OPEN } from "@/lib/features";
 import EmojiIcon from '@/components/EmojiIcon'
+
+// 페이지 제목·대표 주소 — 페이지 파일이 화면 코드('use client')라 여기 둔다
+export const metadata: Metadata = {
+  title: '아바타 자랑 대회',
+  alternates: { canonical: '/contents/avatar-contest' },
+}
 
 // 아바타 자랑 대회 — 스위치가 꺼져 있으면 실제 화면 대신 "준비 중" 안내만 보여준다
 export default function AvatarContestLayout({ children }: { children: React.ReactNode }) {

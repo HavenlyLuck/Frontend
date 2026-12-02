@@ -19,12 +19,13 @@ const display = localFont({
   display: 'swap',
 })
 
+const SITE_URL = 'https://havenlyluck.com'
 const SITE_TITLE = '천운 - 천원의 행운'
 const SITE_DESCRIPTION = '천원으로 피규어와 굿즈에 응모하는 행운의 마켓, 천운'
 
 // 카톡·SNS 공유 미리보기. 없으면 카톡이 페이지 안의 아무 이미지(푸터 IBK 마크 등)를 가져간다
 export const metadata: Metadata = {
-  metadataBase: new URL('https://havenlyluck.com'),
+  metadataBase: new URL(SITE_URL),
   title: { default: SITE_TITLE, template: '%s | 천운' },
   description: SITE_DESCRIPTION,
   openGraph: {
@@ -42,6 +43,36 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: ['/og-image.png'],
   },
+  // 구글 서치콘솔·네이버 서치어드바이저 사이트 소유 인증 (<meta name="google-site-verification"> 등으로 나간다)
+  verification: {
+    google: 'OcfHYVrt5WfDSATyjdqAK63QQWolTRoB1kg7Au0ewLI',
+    other: { 'naver-site-verification': '939caf0fd81f22c055eb0b535baf2989aa03a6a2' },
+  },
+}
+
+// 구조화 데이터 — 구글이 "천운 = 이 회사·이 사이트"로 알아보게 한다 (사람 눈에는 안 보인다).
+// "천원의 행운"·"havenlyluck"으로 검색해도 천운으로 묶이고, 검색 결과 사이트 이름·로고·SNS에 쓰인다.
+const STRUCTURED_DATA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: '천운',
+      alternateName: ['천원의 행운', 'havenlyluck'],
+      url: SITE_URL,
+      logo: `${SITE_URL}/apple-icon.png`,
+      sameAs: ['https://www.instagram.com/havenlyluck/'],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: '천운',
+      alternateName: ['천원의 행운', 'havenlyluck'],
+      url: SITE_URL,
+      publisher: { '@id': `${SITE_URL}/#organization` },
+    },
+  ],
 }
 
 export const viewport: Viewport = {
@@ -53,6 +84,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" className={display.variable}>
       <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
         <AuthProvider>
           <NavbarWrapper />
           {/* 내용이 늦게 채워져도 푸터가 화면 안으로 올라왔다 밀려나지 않게 최소 높이를 둔다 (.site-content) */}

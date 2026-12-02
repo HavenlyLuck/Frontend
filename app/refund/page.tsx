@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BIZ_INFO, PolicyDoc, PolicySection } from "@/components/PolicyDoc";
 
-export const metadata: Metadata = { title: "취소·환불 정책" };
+export const metadata: Metadata = { title: "취소·환불 정책", alternates: { canonical: "/refund" } };
 
 export default function RefundPage() {
   return (
