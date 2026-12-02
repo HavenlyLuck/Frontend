@@ -1,5 +1,12 @@
+import type { Metadata } from 'next'
 import { CONTENTS_OPEN } from "@/lib/features";
 import EmojiIcon from '@/components/EmojiIcon'
+
+// 페이지 제목·대표 주소 — 페이지 파일이 화면 코드('use client')라 여기 둔다
+export const metadata: Metadata = {
+  title: '콘텐츠',
+  alternates: { canonical: '/contents' },
+}
 
 // /contents 아래 모든 페이지 공통 — 스위치가 꺼져 있으면 실제 화면 대신 "준비 중" 안내만 보여준다
 export default function ContentsLayout({ children }: { children: React.ReactNode }) {

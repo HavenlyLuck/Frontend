@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BIZ_INFO, PolicyDoc, PolicySection } from "@/components/PolicyDoc";
 
-export const metadata: Metadata = { title: "이용약관" };
+export const metadata: Metadata = { title: "이용약관", alternates: { canonical: "/terms" } };
 
 // 공정거래위원회 전자상거래 표준약관을 바탕으로 응모·쿠지·쌀포인트 조항을 더한 초안.
 // TODO: 정식 오픈 전 법률 자문을 받은 변호사 검토 받기.
