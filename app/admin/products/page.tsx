@@ -115,8 +115,6 @@ export default function AdminProductsPage() {
   const [deadlineDays, setDeadlineDays] = useState(1)
   const [storeCategory, setStoreCategory] = useState<StoreCategory | null>(null)
   const [fundingDisabled, setFundingDisabled] = useState(false)   // 결제 상점: 응모 전환 막기 (랜덤 상품 등)
-  // 상점(결제·쌀포인트): 판매 방식 — 한정(올린 개수만큼, 다 팔리면 매진) / 일반(개수 없이 계속 판매). lib/storeStock.ts
-  const [saleMode, setSaleMode] = useState<'limited' | 'regular'>('limited')
   const [raffleSubmitting, setRaffleSubmitting] = useState(false)
   const [raffleSubmitError, setRaffleSubmitError] = useState<string | null>(null)
   const autoMaxTickets = Math.floor((Number(newP.price.replace(/[^0-9]/g, '')) || 0) / 1000)
@@ -364,7 +362,6 @@ export default function AdminProductsPage() {
   function resetNewProductForm() {
     setPickedItemId(null)
     setNewP({ title: '', price: '', img: '', stock: '', maxTickets: '', ticketPrice: '10,000원', description: '' })
-    setSaleMode('limited')
     setNewImageFile(null)
     setDeadlineDays(1)
     setStoreCategory(null)
@@ -795,39 +792,7 @@ export default function AdminProductsPage() {
                   </div>
                 </div>
               )}
-              {(productTab === '상점(일반)' || productTab === '상점(쌀포인트)') && (
-                <div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginBottom: 5 }}>판매 방식 *</div>
-                  <div style={{ display: 'grid', gap: 6 }}>
-                    {([
-                      ['limited', '한정', '올린 개수만큼 팔아요. 남은 개수가 보이고, 다 팔리면 매진 (구하기 힘든 상품)'],
-                      ['regular', '일반', '개수 없이 계속 팔아요. 남은 개수도 안 보여요 (구하기 쉬운 상품)'],
-                    ] as const).map(([id, name, desc]) => (
-                      <label key={id} style={{
-                        display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', borderRadius: 8, cursor: 'pointer', fontSize: 13,
-                        border: `1px solid ${saleMode === id ? 'var(--accent-tint-border)' : 'var(--border-strong)'}`,
-                        background: saleMode === id ? 'var(--accent-tint)' : 'var(--surface)',
-                      }}>
-                        <input type="radio" name="sale-mode" checked={saleMode === id} onChange={() => setSaleMode(id)} style={{ marginTop: 3 }} />
-                        <span><b style={{ color: 'var(--text)' }}>{name}</b> <span style={{ color: 'var(--text-tertiary)' }}>— {desc}</span></span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {(productTab === '상점(일반)' || productTab === '상점(쌀포인트)') && saleMode === 'limited' && (
-                <div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginBottom: 5 }}>판매 수량 *</div>
-                  <input
-                    style={lightInput}
-                    placeholder="올릴 개수 (예: 10)"
-                    type="number"
-                    min="1"
-                    value={newP.stock}
-                    onChange={e => setNewP(p => ({ ...p, stock: e.target.value }))}
-                  />
-                </div>
-              )}
+              {/* 상점 상품은 모두 일반 판매 (개수 없이 계속 판매, 2026-12 한정 상품 없앰) — 판매 방식·수량 입력 없음 */}
               {productTab === '상점(일반)' && (
                 // 랜덤 상품처럼 응모로 돌리면 안 되는 상품 — 상세 화면에 "응모 전환" 칸이 안 나온다
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer' }}>
@@ -1042,9 +1007,8 @@ export default function AdminProductsPage() {
                   return
                 }
                 if (productTab === '상점(일반)' || productTab === '상점(쌀포인트)') {
-                  const regularMode = saleMode === 'regular'
-                  if (!newP.title.trim() || !newP.price.trim() || (!regularMode && !newP.stock.trim()) || !adminToken) {
-                    setRaffleSubmitError('상품명, 가격, 수량을 모두 입력해주세요.')
+                  if (!newP.title.trim() || !newP.price.trim() || !adminToken) {
+                    setRaffleSubmitError('상품명과 가격을 모두 입력해주세요.')
                     return
                   }
                   if (!storeCategory) {
@@ -1056,14 +1020,8 @@ export default function AdminProductsPage() {
                     return
                   }
                   const priceNum = Number(newP.price.replace(/[^0-9]/g, ''))
-                  // 일반 상품은 개수가 없다 — 서버에는 0을 보내고 sale_mode로 구분한다
-                  const stockNum = regularMode ? 0 : Number(newP.stock)
                   if (!priceNum) {
                     setRaffleSubmitError('가격은 숫자로 입력해주세요.')
-                    return
-                  }
-                  if (!regularMode && !(stockNum > 0)) {
-                    setRaffleSubmitError('판매 수량은 1개 이상 숫자로 입력해주세요.')
                     return
                   }
                   try {
@@ -1074,18 +1032,14 @@ export default function AdminProductsPage() {
                       description: newP.description || undefined,
                       pay_type: productTab === '상점(일반)' ? 'cash' : 'ssal',
                       price: priceNum,
-                      stock: stockNum,
+                      stock: 0,   // 일반 상품은 개수가 없다
                       category: storeCategory,
                       image: newImageFile ?? await urlToBlob(newP.img),
                       funding_disabled: productTab === '상점(일반)' && fundingDisabled,
-                      sale_mode: saleMode,
+                      sale_mode: 'regular',
                       catalog_item_id: pickedItem.id,
                     })
                     setStoreProducts(prev => [created, ...prev])
-                    // 서버가 판매 방식을 아직 모르면 일반으로 골라도 수량 0개 한정(=매진)으로 올라간다 — 조용히 넘어가지 않게 알린다
-                    if (regularMode && created.sale_mode !== 'regular') {
-                      alert('게시는 됐지만 서버가 아직 "일반" 판매 방식을 저장하지 못해 매진 상태로 올라갔어요.\n서버 작업이 끝나면 이 상품을 내리고 다시 게시해 주세요.')
-                    }
                     resetNewProductForm()
                     setShowAddForm(false)
                   } catch (err) {

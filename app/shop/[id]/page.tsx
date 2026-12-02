@@ -439,13 +439,13 @@ export default function ShopProductPage({
                 disabled={blocked}
                 onClick={openPurchaseModal}
               >
-                {soldOut ? "품절" : weeklyDone ? "이번 주 구매 완료" : "구매하기"}
+                {soldOut ? "SOLD OUT" : weeklyDone ? "이번 주 구매 완료" : "구매하기"}
               </button>
             </div>
             <MobileBuyBar
               watchId="main-cta"
               price={formatStorePrice(product.pay_type, product.price, product.category)}
-              label={soldOut ? "품절" : weeklyDone ? "이번 주 구매 완료" : "구매하기"}
+              label={soldOut ? "SOLD OUT" : weeklyDone ? "이번 주 구매 완료" : "구매하기"}
               onClick={openPurchaseModal}
               disabled={blocked}
             />

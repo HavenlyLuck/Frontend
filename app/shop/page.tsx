@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { parseServerTime } from "@/lib/raffle";
 import StoreProductCard from "@/components/StoreProductCard";
+import { isSoldOut } from "@/lib/storeStock";
 import AvatarShop from "@/components/AvatarShop";
 
 // 인기순은 판매량·찜 수 같은 기준 값을 서버가 아직 안 줘서 뺐다 — TODO(백엔드): 상점 상품에 인기 기준 값이 생기면 다시 넣는다
@@ -87,10 +88,12 @@ export default function ShopPage() {
   // 정렬 — 같은 값이면 최신 상품이 앞에 오게 한다
   const newest = (a: StoreProductResponse, b: StoreProductResponse) =>
     parseServerTime(b.created_at) - parseServerTime(a.created_at) || b.store_product_id - a.store_product_id;
+  // 품절(SOLD OUT) 상품은 정렬과 상관없이 맨 뒤로
   const products = [...filtered].sort((a, b) =>
-    sort === "낮은 가격순" ? a.price - b.price || newest(a, b)
+    Number(isSoldOut(a)) - Number(isSoldOut(b)) ||
+    (sort === "낮은 가격순" ? a.price - b.price || newest(a, b)
     : sort === "높은 가격순" ? b.price - a.price || newest(a, b)
-    : newest(a, b),
+    : newest(a, b)),
   );
 
   useEffect(() => {

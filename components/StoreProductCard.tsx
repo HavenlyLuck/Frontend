@@ -36,7 +36,7 @@ export default function StoreProductCard({ product: p }: { product: StoreProduct
             응모 전환 진행중
           </span>
         )}
-        {soldOut && <div className="card-soldout-stamp"><span>품절</span></div>}
+        {soldOut && <div className="card-soldout-stamp"><span>SOLD OUT</span></div>}
       </div>
       <div className="card-body">
         <div className="card-raffle-badge"><PayTypeIcon type={p.pay_type} size={11} /> {label} 상점</div>
