@@ -3,7 +3,7 @@
 // 결제는 카드 결제 종류 shipping_fee로 하고, 발송 전이면 배송 내역에서 취소하고 배송비를 환불받는다.
 // SHIPPING_FEE는 백엔드 app/core/config.py의 SHIPPING_FEE와 같아야 한다 (실제 결제 금액은 서버 값)
 export const SHIPPING_FEE = 4000
-export const SHIP_WITHIN_BUSINESS_DAYS = 3
+export const SHIP_WITHIN_BUSINESS_DAYS = 7
 
 export const SHIPPING_FEE_TEXT = `${SHIPPING_FEE.toLocaleString()}원`
 // 한 줄 안내 — 상품 상세·결제 창·보관함에 그대로 쓴다

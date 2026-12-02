@@ -150,6 +150,25 @@ export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
     price: 2000,
     slot: 'held',
   },
+  // 토벌봉 — 오른손 옆에 붙여 세워 든다(아래 끝이 바닥에 닿는다). 그림은 hdExtra.ts, 발판 자리까지 내려와서 compose.ts NO_STRIP_ITEMS에도 적는다
+  {
+    id: 'held-chiikawa-stick',
+    name: '치이카와 토벌봉',
+    price: 2000,
+    slot: 'held',
+  },
+  {
+    id: 'held-hachiware-stick',
+    name: '하치와레 토벌봉',
+    price: 2000,
+    slot: 'held',
+  },
+  {
+    id: 'held-usagi-stick',
+    name: '우사기 토벌봉',
+    price: 2000,
+    slot: 'held',
+  },
   {
     id: 'bg-night',
     name: '달빛 밤하늘',

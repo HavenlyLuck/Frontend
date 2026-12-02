@@ -112,12 +112,18 @@ function stripTile(rows: string[], item: boolean): string[] {
   })
 }
 const BASE = stripTile(HD_BASE, false)
+// 오른손 옆에 세워 든 토벌봉 — 손잡이 끝이 발바닥 높이(35행)까지 내려와 발판 자리에 걸친다.
+// 손으로 그린 층이라 잔디가 섞여 있지 않아 발판 떼기를 건너뛴다 (떼면 무릎 아래가 잘린다)
+const NO_STRIP_ITEMS = new Set(['held-chiikawa-stick', 'held-hachiware-stick', 'held-usagi-stick'])
 // 아이템 층은 모두 위쪽 여유까지 포함한 줄 수(AVATAR_H)로 맞춰 둔다 — hd.ts 아이템은 위쪽 여유가 비어 있고,
 // 변환 도구 아이템(hdExtra.ts)은 맨 위 HD_EXTRA_TOP줄이 위쪽 여유 자리다
 const EMPTY_TOP = Array.from({ length: AVATAR_TOP_PAD }, () => '.'.repeat(HD_W))
 const ITEMS: Record<string, string[]> = {
   ...Object.fromEntries(Object.entries(HD_ITEMS).map(([id, rows]) => [id, [...EMPTY_TOP, ...stripTile(rows, true)]])),
-  ...Object.fromEntries(Object.entries(HD_EXTRA_ITEMS).map(([id, rows]) => [id, [...rows.slice(0, HD_EXTRA_TOP), ...stripTile(rows.slice(HD_EXTRA_TOP), true)]])),
+  ...Object.fromEntries(Object.entries(HD_EXTRA_ITEMS).map(([id, rows]) => [id, [
+    ...rows.slice(0, HD_EXTRA_TOP),
+    ...(NO_STRIP_ITEMS.has(id) ? rows.slice(HD_EXTRA_TOP, HD_EXTRA_TOP + BODY_H) : stripTile(rows.slice(HD_EXTRA_TOP), true)),
+  ]])),
 }
 const BASE_PADDED = [...EMPTY_TOP, ...BASE]
 

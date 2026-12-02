@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BIZ_INFO, PolicyDoc, PolicySection } from "@/components/PolicyDoc";
 
 export const metadata: Metadata = { title: "취소·환불 정책", alternates: { canonical: "/refund" } };
@@ -46,6 +47,7 @@ export default function RefundPage() {
           </li>
           <li>낙첨된 응모권은 1장당 1,000 쌀포인트로 지급됩니다. 쌀포인트는 현금으로 환불되지 않습니다.</li>
           <li>당첨 상품은 아래 「4. 상품 파손·하자·오배송」 기준에 따라 교환해 드립니다. 당첨 상품은 단순 변심으로 반품할 수 없습니다.</li>
+          <li>당첨 상품을 공급할 수 없는 경우 <Link href="/terms">이용약관</Link> 제9조에 따라 처리합니다.</li>
         </ul>
       </PolicySection>
 
@@ -76,6 +78,7 @@ export default function RefundPage() {
 
       <PolicySection id="배송" title="3-1. 배송비와 보관함">
         <ul className="policy-list">
+          <li>배송 신청한 상품은 배송 신청일부터 영업일 기준 7일 안에 발송하며, 발송하면 송장번호를 알려 드립니다.</li>
           <li>배송비는 배송 신청 1건당 4,000원이며, 한 번에 신청한 상품은 한 상자로 묶어 보내고 배송비는 1건으로 계산합니다.</li>
           <li>배송 신청 후 발송 전에 배송을 취소하면 결제한 배송비 전액을 환불해 드립니다. 발송 후에는 배송비를 환불하지 않습니다.</li>
           <li>응모 당첨·쿠지 상품은 보관함에 들어온 날부터 30일 안에 배송을 신청하지 않으면 쌀 응모권으로 바뀌며(회사가 정한 상품 가치 2,000원당 1장, 1장 미만은 올림), 바뀐 뒤에는 상품으로 되돌릴 수 없습니다. 바뀌기 7일 전과 1일 전에 알려 드립니다. 상점에서 산 상품은 해당하지 않습니다.</li>
