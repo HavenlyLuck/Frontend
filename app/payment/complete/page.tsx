@@ -6,6 +6,7 @@ import { completePayment, ApiError, PaymentCompleteResponse } from '@/lib/api'
 import { getValidSession } from '@/lib/auth'
 import { paymentFailureMessage } from '@/lib/payment'
 import { notifyStorageUpdated } from '@/lib/storage'
+import { SHIP_DONE_MESSAGE } from '@/lib/shipping'
 import { trackPurchase } from '@/lib/metaPixel'
 
 type View =
@@ -24,7 +25,7 @@ function successText(res: PaymentCompleteResponse): string {
     return `${prizes}${lastOne} 당첨! 보관함에서 확인해주세요.`
   }
   if (res.order_type === 'shipping_fee') {
-    return '배송비 결제가 끝나 배송 신청이 접수되었어요. 배송 내역에서 확인해주세요.'
+    return SHIP_DONE_MESSAGE
   }
   return '구매가 완료되었습니다. 보관함에서 확인해주세요.'
 }
