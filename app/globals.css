@@ -9091,6 +9091,22 @@ a.home-hero-card:hover .home-hero-card-cta { background: var(--accent-hover); }
 
 /* 배송 안내 (lib/shipping.ts) — 상품 상세 안내 상자·보관함 */
 .refund-notice-head.shipping { margin-top: 10px; }
+/* 보관함 배송 신청 창 — 출고 기한 안내 (app/mypage/storage/page.tsx) */
+.ship-lead-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-tint-border);
+  background: var(--accent-tint);
+  color: var(--accent-fg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ship-lead-notice svg { flex-shrink: 0; margin-top: 2px; }
 .ship-fee-note {
   margin: 10px 0 0;
   font-size: 12px;

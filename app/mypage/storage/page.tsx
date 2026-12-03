@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { SHIPPING_FEE_TEXT, SHIP_WITHIN_BUSINESS_DAYS } from '@/lib/shipping'
+import { SHIPPING_FEE_TEXT, SHIP_DONE_MESSAGE, SHIP_LEAD_NOTICE, SHIP_WITHIN_BUSINESS_DAYS } from '@/lib/shipping'
 import { STORAGE_EXPIRY_NOTICE, convertTickets, daysLeft, expiresFor } from '@/lib/storageExpiry'
 import { ArchiveIcon, CalendarIcon, ConfettiIcon, MagnifyingGlassIcon, MapPinIcon, PackageIcon, ShoppingBagIcon, TrashIcon, TruckIcon, XIcon } from '@phosphor-icons/react'
 import { useStorage } from '@/hooks/useStorage'
@@ -124,9 +124,9 @@ export default function StoragePage() {
   const currentPage = Math.min(page, pageCount)
   const pageItems = readyItems.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, ms = 3000) => {
     setToast(msg)
-    setTimeout(() => setToast(''), 3000)
+    setTimeout(() => setToast(''), ms)
   }
 
   const toggle = (id: number) => {
@@ -163,7 +163,7 @@ export default function StoragePage() {
       if (res.status === 'paid') {
         setSelected(new Set())
         setShowShipModal(false)
-        showToast('배송비 결제가 끝나 배송 신청이 접수되었어요. 배송 내역에서 확인할 수 있어요.')
+        showToast(SHIP_DONE_MESSAGE, 5000)   // 출고 안내까지 읽을 수 있게 조금 길게
       } else if (res.status !== 'conflict') {
         showToast(paymentFailureMessage(res))
       }
@@ -513,8 +513,13 @@ export default function StoragePage() {
               <span>배송비 (묶음 {selected.size}개)</span>
               <b>{SHIPPING_FEE_TEXT}</b>
             </div>
+            {/* 출고 안내 — 결제 버튼 바로 위에 눈에 띄게 */}
+            <div className="ship-lead-notice" role="note">
+              <TruckIcon size={16} weight="fill" aria-hidden="true" />
+              <span>{SHIP_LEAD_NOTICE}</span>
+            </div>
             <p className="ship-fee-note" style={{ margin: '0 0 12px' }}>
-              신청 후 영업일 기준 {SHIP_WITHIN_BUSINESS_DAYS}일 안에 발송해요. 발송 전에는 배송 내역에서 직접 배송을 취소할 수 있고, 배송비는 카드로 돌려드려요.
+              발송 전에는 배송 내역에서 직접 배송을 취소할 수 있고, 배송비는 카드로 돌려드려요.
               배송지를 잘못 입력해 생긴 손해는 책임지기 어려우니 주소를 한 번 더 확인해 주세요.
             </p>
             <button
