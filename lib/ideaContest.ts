@@ -56,7 +56,8 @@ export function getIdeaContest(token?: string) {
 }
 
 // 응모할 때 고르는 아바타 분류 — 아바타 꾸미기 분류와 같다 (모자 · 상의 · 소품 ...)
-export const IDEA_CATEGORIES: { id: WearSlot; label: string }[] = WEAR_SLOTS.map(slot => ({ id: slot, label: SLOT_LABELS[slot] }))
+// 피부는 색만 고르는 칸이라 아이디어 공모 분류에서 뺀다 (서버 idea_contest CATEGORIES에도 없다)
+export const IDEA_CATEGORIES: { id: WearSlot; label: string }[] = WEAR_SLOTS.filter(slot => slot !== 'skin').map(slot => ({ id: slot, label: SLOT_LABELS[slot] }))
 
 // 없앤 칸(2026-11)으로 올라온 지난 응모작도 이름이 보이게
 const REMOVED_CATEGORY_LABELS: Record<string, string> = { eyes: '눈', mouth: '입', tattoo: '문신' }

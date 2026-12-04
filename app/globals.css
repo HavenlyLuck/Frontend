@@ -2431,6 +2431,12 @@ a.product-card-home.is-soldout { cursor: pointer; }
   font-weight: 700;
   color: var(--text);
 }
+/* 아바타 아이디어 공모전 수상작 — 아이템 이름 밑 "Idea by 혱*" (lib/avatar/shopItems.ts ideaBy) */
+.avatar-idea-by {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--text-tertiary);
+}
 .avatar-shop-item-price {
   display: inline-flex;
   align-items: center;

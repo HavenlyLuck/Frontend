@@ -96,6 +96,7 @@ export default function AvatarPage() {
       >
         <AvatarItemPreview config={config} slot={item.slot} size={80} />
         <span>{item.name}</span>
+        {item.ideaBy && <span className="avatar-idea-by">Idea by {item.ideaBy}</span>}
       </button>
     )
   }

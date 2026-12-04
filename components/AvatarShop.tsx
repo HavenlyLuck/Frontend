@@ -214,6 +214,7 @@ export default function AvatarShop() {
                 <AvatarItemPreview config={withItem(DEFAULT_AVATAR, item.slot, item.id)} slot={item.slot} size={112} alt={item.name} />
               </div>
               <div className="avatar-shop-item-name">{item.name}</div>
+              {item.ideaBy && <div className="avatar-idea-by">Idea by {item.ideaBy}</div>}
               <div className="avatar-shop-item-price">
                 <GrainsIcon size={14} weight="fill" /> {priceOf(item).toLocaleString()}P
               </div>
@@ -279,6 +280,7 @@ export default function AvatarShop() {
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>{buyTarget.name}</div>
+                {buyTarget.ideaBy && <div className="avatar-idea-by" style={{ marginBottom: 4 }}>Idea by {buyTarget.ideaBy}</div>}
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 14, fontWeight: 700, color: 'var(--gold)' }}>
                   <GrainsIcon size={14} weight="fill" /> {priceOf(buyTarget).toLocaleString()}P
                 </div>
