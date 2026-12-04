@@ -6,6 +6,7 @@
 
 import { HD_BASE, HD_ITEMS, HD_PALETTE, HD_W } from './hd'
 import { HD_EXTRA_ITEMS, HD_EXTRA_PALETTE, HD_EXTRA_TOP } from './hdExtra'
+import { DEFAULT_SKIN, SKIN_TONES } from './skins'
 import { AVATAR_SHOP_ITEMS, HAIRS, LAYER_ORDER, WEAR_SLOTS, type HairId, type WearSlot } from './shopItems'
 
 export type { HairId, WearSlot }
@@ -16,6 +17,7 @@ export interface AvatarConfig {
   hair: HairId // 무료 머리 모양 (hairItem을 입으면 가려진다)
   // 칸마다 착용한 쌀포인트 상점 아이템 id (shopItems.ts). 없으면 기본 그림 그대로
   hairItem?: string
+  skin?: string // 피부색 아이템 (skins.ts) — 없으면 기본 피부
   top?: string
   bottom?: string
   hat?: string
@@ -131,7 +133,11 @@ const BASE_PADDED = [...EMPTY_TOP, ...BASE]
 const EYE_COLUMNS = [15, 22]
 const EYE_ROWS = [13, 14, 15, 16].map(y => y + AVATAR_TOP_PAD)
 const EYE_CLOSED_ROW = 15 + AVATAR_TOP_PAD
-const SKIN = hexToRgb('#fde2cd')
+const SKIN = hexToRgb(DEFAULT_SKIN)
+// 피부 아이템 id → 바꿔 칠할 피부 글자 색 (G·F·E·M)
+const SKIN_RGB: Record<string, Record<string, [number, number, number]>> = Object.fromEntries(
+  AVATAR_SHOP_ITEMS.filter(i => i.skin).map(i => [i.id, Object.fromEntries(Object.entries(SKIN_TONES[i.skin!]).map(([k, v]) => [k, hexToRgb(v)]))]),
+)
 
 // RGBA 픽셀 (AVATAR_W × AVATAR_H). background면 연두색 배경을 깐다. blink면 눈을 감은 모습.
 export function composeAvatar(c: AvatarConfig, { background = false, blink = false } = {}): Uint8ClampedArray<ArrayBuffer> {
@@ -141,17 +147,19 @@ export function composeAvatar(c: AvatarConfig, { background = false, blink = fal
     if (!rgb) { px[o + 3] = 0; return }
     px[o] = rgb[0]; px[o + 1] = rgb[1]; px[o + 2] = rgb[2]; px[o + 3] = 255
   }
+  // 피부 아이템을 입었으면 피부 글자(G·F·E·M)만 그 피부색으로 칠한다
+  const skin = c.skin ? SKIN_RGB[c.skin] : undefined
   const paint = (rows: string[]) => rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const ch = row[x]
       if (ch === '.') continue
-      set(x, y, ch === '-' ? null : RGB[ch])
+      set(x, y, ch === '-' ? null : (skin?.[ch] ?? RGB[ch]))
     }
   })
   paint(BASE_PADDED)
   layersOf(c).forEach(paint)
   // 얼굴까지 바꾸는 머리를 입었을 땐 눈 모양이 달라 깜빡이지 않는다
-  if (blink && !FULL_HEADS.has(c.hairItem ?? '')) for (const x of EYE_COLUMNS) for (const y of EYE_ROWS) if (y !== EYE_CLOSED_ROW) set(x, y, SKIN)
+  if (blink && !FULL_HEADS.has(c.hairItem ?? '')) for (const x of EYE_COLUMNS) for (const y of EYE_ROWS) if (y !== EYE_CLOSED_ROW) set(x, y, skin?.G ?? SKIN)
   if (background) {
     const bg = hexToRgb(AVATAR_BG)
     for (let i = 0; i < AVATAR_W * AVATAR_H; i++) if (px[i * 4 + 3] === 0) set(i % AVATAR_W, Math.floor(i / AVATAR_W), bg)

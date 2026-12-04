@@ -5,16 +5,18 @@
 import type { RoomBackgroundId } from './rooms'
 import type { AuraId } from './auras'
 import type { BackId } from './backs'
+import type { SkinId } from './skins'
 
 // 착용 칸 — 칸마다 아이템 하나. 머리 모양은 무료라 상점 아이템 칸이 아니다.
 // 순서 = 캐릭터 꾸미기 탭 순서
 // hairItem = 상점에서 산 머리 (입으면 무료 머리 모양 대신 이 머리로 그린다)
-export type WearSlot = 'hairItem' | 'top' | 'bottom' | 'hat' | 'shoes' | 'held' | 'back' | 'aura' | 'background'
+export type WearSlot = 'hairItem' | 'skin' | 'top' | 'bottom' | 'hat' | 'shoes' | 'held' | 'back' | 'aura' | 'background'
 export type HairId = 'buns' | 'short'
 
-export const WEAR_SLOTS: WearSlot[] = ['hairItem', 'top', 'bottom', 'hat', 'shoes', 'held', 'back', 'aura', 'background']
+export const WEAR_SLOTS: WearSlot[] = ['hairItem', 'skin', 'top', 'bottom', 'hat', 'shoes', 'held', 'back', 'aura', 'background']
 export const SLOT_LABELS: Record<WearSlot, string> = {
   hairItem: '머리',
+  skin: '피부',
   top: '상의',
   bottom: '하의',
   hat: '모자',
@@ -43,10 +45,17 @@ export interface AvatarShopItem {
   room?: RoomBackgroundId // 배경 아이템만 — 캐릭터 방에 깔 배경
   aura?: AuraId // 오라 아이템만 — 캐릭터 둘레에 그릴 빛 효과 (auras.ts)
   back?: BackId // 등 아이템만 — 캐릭터 등에 다는 장식 (backs.ts)
+  skin?: SkinId // 피부 아이템만 — 캐릭터 피부색 (skins.ts)
+  ideaBy?: string // 아바타 아이디어 공모전 수상작 — 아이디어를 낸 회원 닉네임(가린 것, 예: '혱*'). 아이템 이름 밑에 "Idea by 혱*"로 보인다
   fullHead?: boolean // 머리 아이템만 — 머리카락이 아니라 얼굴까지 통째로 바꾸는 머리 (얼굴이 가려지고 눈을 깜빡이지 않는다)
 }
 
 export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
+  // ── 피부 — 캐릭터 피부색 (색은 skins.ts). 안 입으면 기본 피부 ──
+  { id: 'skin-fair', name: '하얀 피부', price: 1000, slot: 'skin', skin: 'fair', ideaBy: 'D***Y' },
+  { id: 'skin-tan', name: '구릿빛 피부', price: 1000, slot: 'skin', skin: 'tan', ideaBy: 'D***Y' },
+  { id: 'skin-brown', name: '갈색 피부', price: 1000, slot: 'skin', skin: 'brown', ideaBy: 'D***Y' },
+  { id: 'skin-deep', name: '짙은 갈색 피부', price: 1000, slot: 'skin', skin: 'deep', ideaBy: 'D***Y' },
   // ── 오라 — 캐릭터 둘레에서 움직이는 빛 (그림은 auras.ts) ──
   {
     id: 'aura-gold-halo',
@@ -150,24 +159,35 @@ export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
     price: 2000,
     slot: 'held',
   },
+  // 아이디어 공모전 3등 수상작 — 목에 감고 꼬리가 바람에 날리는 목도리 (그림은 hdExtra.ts)
+  {
+    id: 'held-red-scarf',
+    name: '빨간 목도리',
+    price: 2000,
+    slot: 'held',
+    ideaBy: '혱*',
+  },
   // 토벌봉 — 오른손 옆에 붙여 세워 든다(아래 끝이 바닥에 닿는다). 그림은 hdExtra.ts, 발판 자리까지 내려와서 compose.ts NO_STRIP_ITEMS에도 적는다
   {
     id: 'held-chiikawa-stick',
     name: '햄스터 토벌봉',
     price: 2000,
     slot: 'held',
+    ideaBy: '뽀*',
   },
   {
     id: 'held-hachiware-stick',
     name: '고양이 토벌봉',
     price: 2000,
     slot: 'held',
+    ideaBy: '뽀*',
   },
   {
     id: 'held-usagi-stick',
     name: '토끼 토벌봉',
     price: 2000,
     slot: 'held',
+    ideaBy: '뽀*',
   },
   {
     id: 'bg-night',
