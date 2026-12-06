@@ -7,7 +7,7 @@ import {
  * 등록 상품 (관리자 "상품 등록") — 떼 온 물건을 사진 · 상품명 · 설명(상품정보제공고시)으로 한 번 등록해 두고,
  * "상품 게시"에서 골라 응모 · 쿠지 · 상점에 올린다. 내려도 다음에 다시 골라 쓸 수 있다.
  * 매입 기록(언제 · 어디서 · 몇 개 · 단가)은 상품마다 남긴다 — 주간 장부(구글 시트)가 이걸 원가로 쓴다.
- * 재고 수량은 "상품 등록" 목록에 입고 − 나간 수로 보여준다 (2026-11-28 변경, 계산은 lib/adminSales.ts).
+ * 재고 수량은 "상품 등록" 목록에 입고 − 나간 수로 보여준다 (2026-11-28 변경, 나간 수는 서버 /inventory/items의 sold).
  * 상품에 묶인 개수(판매 중)는 세지 않는다 — 실물이 아직 회사에 있으므로 재고에 포함.
  *
  * 서버는 기존 재고 품목 표(inventory_items: 이름 · 사진 · 설명)를 그대로 쓴다.
@@ -23,6 +23,8 @@ export interface CatalogItem {
   description: string
   purchasedQty: number      // 지금까지 매입한 개수 (등록용 빈 기록 제외)
   avgUnitCost: number       // 매입 단가 평균(원)
+  adjustedQty: number       // 재고 조정 합계 (+/−, 파손 · 분실 등) — 서버가 아직 안 주면 0
+  soldQty: number           // 지금까지 나간 개수 (서버 계산 — 응모 당첨 · 쿠지 · 상점 판매, 반품 · 보관 기한 전환은 빠짐)
   postedIn: string[]        // 지금 판매 중인 곳 (응모 · 상점(일반) · 상점(쌀포인트) · 쿠지) — 비면 아무 데도 안 올라감
 }
 
@@ -37,6 +39,8 @@ function toCatalogItem(i: InventoryItemResponse): CatalogItem {
     id: i.item_id, name: i.name, imageUrl: i.image_url, description: i.description ?? '',
     purchasedQty: onlyPlaceholder ? 0 : i.total_received,
     avgUnitCost: i.avg_unit_cost,
+    soldQty: i.sold,
+    adjustedQty: i.adjusted ?? 0,
     postedIn: i.posted_in ?? [],
   }
 }
@@ -158,3 +162,6 @@ export async function deleteCatalogItem(token: string, id: number): Promise<void
   if (res.status === 405) throw new ApiError(405, '서버에 아직 삭제 기능이 없어요. 서버 작업이 끝나면 지울 수 있어요.')
   throw errorOf(res, data, '삭제 중 오류가 발생했어요.')
 }
+
+// 실물 재고 = 입고 + 재고 조정 − 나간 수 (게시해 둔 개수도 아직 회사에 있으니 재고에 포함). 주문 후 매입으로 먼저 팔리면 음수
+export const catalogStock = (it: Pick<CatalogItem, 'purchasedQty' | 'adjustedQty' | 'soldQty'>) => it.purchasedQty + it.adjustedQty - it.soldQty

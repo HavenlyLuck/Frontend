@@ -22,6 +22,8 @@ export interface ShippingBox {
 
 export const CARRIERS = ['CJ대한통운', '롯데택배', '한진택배', '우체국택배', '로젠택배']
 
+export { DIRECT_HANDOFF, DIRECT_HANDOFF_TRACKING, isDirectHandoff } from './shipping'
+
 // 발송 전 상품은 같은 사람 · 같은 배송지면 신청을 여러 번 했어도 한 박스로 묶는다 (배송지가 다르면 따로 보낸다).
 // 발송 완료는 같은 송장으로 나간 상품끼리 묶는다
 function boxKey(it: AdminShippingItemResponse) {

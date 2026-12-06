@@ -1,8 +1,9 @@
-// 상점 판매 방식 — 결제 상점 · 쌀포인트 상점 모두
-// - 일반(regular): 개수 없이 계속 판다. 남은 개수도 보여주지 않는다 (모자라면 운영자가 떼 와서 보낸다)
-// - 한정(limited): 올린 개수만큼 팔고 다 팔리면 매진 — 2026-12에 없앴다. 모든 상품이 일반이라 아래 한정 분기는 예전 데이터 호환용
-// 서버가 sale_mode를 아직 보내지 않으면 모든 상품을 한정으로 본다 (지금과 똑같이 보임 — 서버보다 먼저 배포돼도 안전)
-import type { StoreProductResponse } from './api'
+// 상점 판매 방식 — 결제 상점 · 쌀포인트 상점 모두 (2026-12-06 다시 정리)
+// - 한정(limited): 실물 상품. 게시할 때 올릴 개수를 정하고(수량 조정으로 언제든 바꿈), 다 팔리면 매진(SOLD OUT)으로 구매를 막는다.
+//                  남은 개수는 고객에게 보여주지 않는다 (관리자 화면에만)
+// - 일반(regular): 쌀포인트 상점의 아바타 · 쌀 응모권처럼 실물이 아닌 상품. 개수 없이 계속 판다
+// 서버가 sale_mode를 아직 보내지 않으면 모든 상품을 한정으로 본다
+import type { StoreCategory, StorePayType, StoreProductResponse } from './api'
 
 // 일반 상품 한 번에 고를 수 있는 최대 수량 (실수로 너무 많이 누르지 않게)
 export const REGULAR_MAX_PER_ORDER = 99
@@ -19,4 +20,8 @@ export function isSoldOut(p: ProductLike): boolean {
 // 한 번에 고를 수 있는 최대 수량
 export function maxOrderQty(p: ProductLike): number {
   return isRegular(p) ? REGULAR_MAX_PER_ORDER : p.stock
+}
+// 게시할 때 개수 없이(일반) 올리는 상품 — 실물이 아닌 쌀포인트 상점의 아바타 · 쿠폰(쌀 응모권)
+export function isUnlimitedCategory(payType: StorePayType, category: StoreCategory | null): boolean {
+  return payType === 'ssal' && (category === 'avatar' || category === 'coupon')
 }

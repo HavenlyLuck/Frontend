@@ -8,7 +8,7 @@ import ParcelTrackingModal from '@/components/ParcelTrackingModal'
 import { getValidSession } from '@/lib/auth'
 import { ApiError, cancelShipping, getMyAddresses, type AddressResponse, type StorageItemResponse } from '@/lib/api'
 import { notifyStorageUpdated } from '@/lib/storage'
-import { SHIPPING_FEE_TEXT } from '@/lib/shipping'
+import { DIRECT_HANDOFF, SHIPPING_FEE_TEXT, isDirectHandoff } from '@/lib/shipping'
 import { formatKstDate } from '@/lib/date'
 import Pagination from '@/components/Pagination'
 import EmojiIcon from '@/components/EmojiIcon'
@@ -180,7 +180,7 @@ export default function ShippingHistoryPage() {
                   )}
                   {item.tracking_number && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                      <TruckIcon size={12} /> {item.carrier} {item.tracking_number}
+                      <TruckIcon size={12} /> {isDirectHandoff(item.carrier) ? DIRECT_HANDOFF : `${item.carrier} ${item.tracking_number}`}
                     </span>
                   )}
                 </div>
@@ -197,7 +197,7 @@ export default function ShippingHistoryPage() {
                     배송 취소
                   </button>
                 )}
-                {item.carrier && item.tracking_number && (
+                {item.carrier && item.tracking_number && !isDirectHandoff(item.carrier) && (
                   <button type="button" className="entry-cancel-btn" onClick={() => setTracking(parcel)}>
                     배송 조회
                   </button>

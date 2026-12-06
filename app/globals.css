@@ -7260,6 +7260,29 @@ a.review-private-hint { flex-shrink: 0; text-decoration: underline; }
   max-width: 100%;
 }
 .admin-prow.no-status .admin-prow-actions { flex-wrap: nowrap; }
+
+/* 상품 등록 — 떼 와야 할 상품 (주문 후 매입으로 팔려서 재고가 0 밑) */
+.catalog-reorder {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--danger-tint-border);
+  border-radius: 12px;
+  background: var(--danger-tint);
+}
+.catalog-reorder-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--danger);
+}
+.catalog-reorder-head span { width: 100%; font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+.catalog-reorder ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.catalog-reorder li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text); }
+.catalog-reorder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.catalog-reorder li b { color: var(--danger); white-space: nowrap; }
 @media (max-width: 640px) {
   .admin-prow { grid-template-columns: 48px minmax(0, 1fr); row-gap: 10px; }
   .admin-prow-status { grid-column: 2; }
