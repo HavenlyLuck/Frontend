@@ -11,8 +11,8 @@ import {
   PaperclipIcon,
   TicketIcon,
 } from '@phosphor-icons/react'
-import { ApiError, closeKujiSet, getRaffleProducts, createRaffleProduct, type RaffleProductResponse, getStoreProducts, createStoreProduct, getKujiSetsAdmin, createKujiSet, type KujiSetAdminResponse, STORE_CATEGORIES, type StoreCategory, type StoreProductResponse } from '@/lib/api'
-import { isRegular, isSoldOut } from '@/lib/storeStock'
+import { ApiError, closeKujiSet, getRaffleProducts, createRaffleProduct, type RaffleProductResponse, getStoreProducts, createStoreProduct, getKujiSetsAdmin, createKujiSet, type KujiSetAdminResponse, STORE_CATEGORIES, type StoreCategory, type StoreProductResponse, type LedgerStorageItem, reclaimStorageItem } from '@/lib/api'
+import { isRegular, isSoldOut, isUnlimitedCategory } from '@/lib/storeStock'
 import { AdminPageHeader, useAdminToken } from '@/components/admin/AdminShell'
 import {
   PRODUCT_TABS,
@@ -21,6 +21,7 @@ import {
 import { fetchCatalog, type CatalogItem } from '@/lib/catalog'
 import { cancelRaffle, closeKuji, deleteStore, setStoreStock } from '@/lib/productActions'
 import CatalogPicker from '@/components/admin/CatalogPicker'
+import ProductEditModal, { type EditTarget } from '@/components/admin/ProductEditModal'
 import ProductPhotosModal from '@/components/admin/ProductPhotosModal'
 import { replaceKujiImage, type GalleryTarget } from '@/lib/productGallery'
 import { fetchSalesSnapshot, formatSaleTime, type SaleLogEntry, type SalesSnapshot } from '@/lib/adminSales'
@@ -70,7 +71,8 @@ export default function AdminProductsPage() {
   const [storeListError, setStoreListError] = useState<string | null>(null)
 
   function reloadStoreProducts() {
-    getStoreProducts(undefined, true)
+    // 관리자 토큰으로 부르면 상품마다 팔린 개수(sold_count)가 같이 온다
+    getStoreProducts(undefined, true, adminToken ?? undefined)
       .then(setStoreProducts)
       .catch((err) => setStoreListError(err instanceof ApiError ? err.message : '상점 상품 목록을 불러오지 못했습니다.'))
   }
@@ -89,9 +91,10 @@ export default function AdminProductsPage() {
     if (!authChecked) return
     reloadRaffleProducts()
     reloadStoreProducts()
-  }, [authChecked])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authChecked, adminToken])
 
-  // 상점 상품별 팔린 개수 (서버 상품 목록에는 없어서 장부 기록으로 센다 — lib/adminSales.ts)
+  // 판매 기록 · 되돌리기 대상 (장부 기록 — lib/adminSales.ts)
   const [sales, setSales] = useState<SalesSnapshot | null>(null)
   const [salesError, setSalesError] = useState(false)
   function reloadSales() {
@@ -152,6 +155,14 @@ export default function AdminProductsPage() {
 
   // 판매 종료 · 수량 조정 (lib/productActions.ts)
   const [actionBusy, setActionBusy] = useState<string | null>(null)
+  // 게시한 상품 고치기 창 (components/admin/ProductEditModal.tsx)
+  const [editTarget, setEditTarget] = useState<EditTarget | null>(null)
+  function openEditFor(p: Product) {
+    if (p.type === '응모') { const rp = raffleProducts.find(r => r.raffle_product_id === p.id); if (rp) setEditTarget({ kind: 'raffle', product: rp }) }
+    else if (p.type === '쿠지') { const ks = kujiSets.find(k => k.kuji_set_id === p.id); if (ks) setEditTarget({ kind: 'kuji', product: ks }) }
+    else { const sp = storeProducts.find(x => x.store_product_id === p.id); if (sp) setEditTarget({ kind: 'store', product: sp }) }
+  }
+
   const runProductAction = async (key: string, fn: () => Promise<void>) => {
     if (!adminToken || actionBusy) return
     setActionBusy(key)
@@ -209,12 +220,12 @@ export default function AdminProductsPage() {
     const sp = storeProducts.find(s => s.store_product_id === p.id)
     if (!sp) return { meta: p.price, figure: '-', sub: '', progress: null, tone: 'var(--text)', ended: false }
     const category = STORE_CATEGORIES[sp.pay_type].find(c => c.id === sp.category)?.label
-    const soldN = sales?.storeSold.get(sp.store_product_id) ?? 0
+    const soldN = storeSoldCount(sp)
     const storeMeta = `${sp.pay_type === 'cash' ? `${sp.price.toLocaleString()}원` : `${sp.price.toLocaleString()} 쌀포인트`}${category ? ` · ${category}` : ''}`
     const soldNote = soldN > 0 ? ` · ${soldN}개 판매` : ''
     return {
       meta: storeMeta,
-      figure: isRegular(sp) ? '일반' : `${sp.stock}개`,
+      figure: isRegular(sp) ? '일반' : `${sp.stock}개 남음`,
       sub: (isRegular(sp) ? '수량 제한 없이 판매 중' : sp.stock > 0 ? '한정 · 판매 중' : '매진 · 판매 종료') + soldNote,
       progress: null,
       tone: isRegular(sp) ? 'var(--text)' : sp.stock === 0 ? 'var(--danger)' : sp.stock <= 3 ? 'var(--gold)' : 'var(--text)',
@@ -258,11 +269,57 @@ export default function AdminProductsPage() {
     )
   }
 
+  // 상점 상품 팔린 개수 — 서버 sold_count, 없으면 장부 회차 숫자
+  function storeSoldCount(sp: StoreProductResponse) {
+    return sp.sold_count ?? sales?.storeSold.get(sp.store_product_id) ?? 0
+  }
+
+  // 재고로 되돌리기 — 보관 중(ready)인 보관함 상품을 빼고 등록 상품 재고로 돌린다.
+  // 돈(매출 · 결제)과 게시 수량은 그대로. 이미 배송 신청 · 발송한 건 못 되돌린다 (배송 신청 취소 먼저). 쿠지는 대상 아님
+  function renderReclaim(items: LedgerStorageItem[], key: string, whose: string) {
+    if (items.length === 0) return null
+    if (items.every(i => i.status === 'reclaimed')) {
+      return <span style={{ fontSize: 12, color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>재고로 되돌림</span>
+    }
+    const ready = items.filter(i => i.status === 'ready')
+    if (ready.length === 0) return null
+    const count = ready.reduce((n, i) => n + i.quantity, 0)
+    return (
+      <button
+        disabled={!!actionBusy}
+        style={actionBtn(true)}
+        onClick={() => {
+          const names = ready.map(i => `${i.name} × ${i.quantity}`).join('\n')
+          if (!confirm(`재고로 되돌릴까요?\n\n${names}\n\n${whose}에서 빠지고, 상품 등록 재고가 ${count}개 늘어요.\n결제 금액(매출)과 게시 수량은 그대로예요. 되돌릴 수 없어요.\n(팀 · 지인이 당첨되거나 실험으로 사서 실제로 물건이 안 나간 경우에만)`)) return
+          runProductAction(key, async () => {
+            try {
+              for (const it of ready) await reclaimStorageItem(adminToken!, it.storage_item_id)
+            } catch (err) {
+              if (err instanceof ApiError && (err.status === 404 || err.status === 405)) {
+                throw new ApiError(err.status, '서버에 되돌리기 기능이 아직 없어요. 백엔드 작업이 끝나면 다시 해 주세요.')
+              }
+              throw err
+            } finally {
+              reloadSales()
+            }
+          })
+        }}
+      >
+        {actionBusy === key ? '되돌리는 중...' : '재고로 되돌리기'}
+      </button>
+    )
+  }
+
   function renderProductActions(p: Product) {
     const key = `${p.type}-${p.id}`
     if (p.type === '응모') {
       const rp = raffleProducts.find(r => r.raffle_product_id === p.id)
       if (!rp) return null
+      // 추첨이 끝난 응모 — 팀 · 지인이 당첨돼 실제로 물건이 안 나간 경우 재고로 되돌린다
+      if (rp.status === 'completed') {
+        const winner = sales?.raffleWinnerItem.get(rp.raffle_product_id)
+        return winner ? renderReclaim([winner], `${key}-reclaim`, rp.winner_nickname ? `${rp.winner_nickname}님 보관함` : '당첨자 보관함') : null
+      }
       // 상태는 가운데 칸(productStatus)에 이미 보이니, 할 수 있는 일이 없으면 비워 둔다
       if (rp.status !== 'open' || rp.remaining_slots <= 0) return null
       return (
@@ -664,7 +721,7 @@ export default function AdminProductsPage() {
     : isStoreTab
       ? storeProducts
           .filter(sp => sp.pay_type === storePay)
-          .map(sp => ({ product: storeToProduct(sp), selling: !isSoldOut(sp), sold: (sales?.storeSold.get(sp.store_product_id) ?? 0) > 0 }))
+          .map(sp => ({ product: storeToProduct(sp), selling: !isSoldOut(sp), sold: storeSoldCount(sp) > 0 }))
       : kujiSets.map(ks => ({
           product: kujiToProduct(ks),
           selling: ks.status === 'open' && ks.remaining_tickets > 0,
@@ -792,7 +849,19 @@ export default function AdminProductsPage() {
                   </div>
                 </div>
               )}
-              {/* 상점 상품은 모두 일반 판매 (개수 없이 계속 판매, 2026-12 한정 상품 없앰) — 판매 방식·수량 입력 없음 */}
+              {/* 실물 상품은 올릴 개수를 정한다 (다 팔리면 매진, 남은 개수는 고객에게 안 보임). 아바타 · 쌀 응모권은 개수 없이 (lib/storeStock.ts) */}
+              {(productTab === '상점(일반)' || productTab === '상점(쌀포인트)') && !isUnlimitedCategory(productTab === '상점(일반)' ? 'cash' : 'ssal', storeCategory) && (
+                <div>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginBottom: 5 }}>판매 수량 * (다 팔리면 SOLD OUT, 나중에 수량 조정으로 바꿀 수 있어요)</div>
+                  <input
+                    style={lightInput}
+                    placeholder="올릴 개수 (예: 3)"
+                    inputMode="numeric"
+                    value={newP.stock}
+                    onChange={e => setNewP(p => ({ ...p, stock: e.target.value }))}
+                  />
+                </div>
+              )}
               {productTab === '상점(일반)' && (
                 // 랜덤 상품처럼 응모로 돌리면 안 되는 상품 — 상세 화면에 "응모 전환" 칸이 안 나온다
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer' }}>
@@ -1024,6 +1093,13 @@ export default function AdminProductsPage() {
                     setRaffleSubmitError('가격은 숫자로 입력해주세요.')
                     return
                   }
+                  const storePayType = productTab === '상점(일반)' ? 'cash' : 'ssal'
+                  const unlimited = isUnlimitedCategory(storePayType, storeCategory)
+                  const stockNum = unlimited ? 0 : Number(newP.stock.replace(/[^0-9]/g, ''))
+                  if (!unlimited && !(stockNum > 0)) {
+                    setRaffleSubmitError('판매 수량은 1개 이상 숫자로 입력해주세요.')
+                    return
+                  }
                   try {
                     setRaffleSubmitting(true)
                     setRaffleSubmitError(null)
@@ -1032,14 +1108,18 @@ export default function AdminProductsPage() {
                       description: newP.description || undefined,
                       pay_type: productTab === '상점(일반)' ? 'cash' : 'ssal',
                       price: priceNum,
-                      stock: 0,   // 일반 상품은 개수가 없다
+                      stock: stockNum,   // 아바타 · 쌀 응모권(일반)은 0
                       category: storeCategory,
                       image: newImageFile ?? await urlToBlob(newP.img),
                       funding_disabled: productTab === '상점(일반)' && fundingDisabled,
-                      sale_mode: 'regular',
+                      sale_mode: unlimited ? 'regular' : 'limited',
                       catalog_item_id: pickedItem.id,
                     })
                     setStoreProducts(prev => [created, ...prev])
+                    // 서버가 아직 한정 판매를 저장하지 못하면 개수 없이(무제한) 올라간다 — 조용히 넘어가지 않게 알린다
+                    if (!unlimited && created.sale_mode === 'regular') {
+                      alert('게시는 됐지만 서버가 아직 판매 수량을 저장하지 못해 개수 없이 올라갔어요.\n서버 작업이 끝나면 이 상품을 내리고 다시 게시해 주세요.')
+                    }
                     resetNewProductForm()
                     setShowAddForm(false)
                   } catch (err) {
@@ -1142,7 +1222,9 @@ export default function AdminProductsPage() {
                       <div className="admin-prow-figure">{e.quantity}{e.kind === 'kuji' ? '장' : '개'} 판매</div>
                       {e.kind === 'kuji' && e.prizes.length > 0 && <div className="admin-prow-sub">{e.prizes.join(' · ')}</div>}
                     </div>
-                    <div className="admin-prow-actions" />
+                    <div className="admin-prow-actions">
+                      {e.kind !== 'kuji' && renderReclaim(e.storageItems, `log-${e.id}-reclaim`, '구매한 사람 보관함')}
+                    </div>
                   </div>
                 )
               })}
@@ -1170,7 +1252,10 @@ export default function AdminProductsPage() {
                     )}
                     <div className="admin-prow-sub">{info.sub}</div>
                   </div>
-                  <div className="admin-prow-actions">{renderPhotoButton(p)}{renderProductActions(p)}</div>
+                  <div className="admin-prow-actions">
+                    <button disabled={!!actionBusy} style={actionBtn(false)} onClick={() => openEditFor(p)}>수정</button>
+                    {renderPhotoButton(p)}{renderProductActions(p)}
+                  </div>
                 </div>
               )
             })}
@@ -1217,6 +1302,25 @@ export default function AdminProductsPage() {
             />
           )
         })()}
+
+      {editTarget && adminToken && (
+        <ProductEditModal
+          token={adminToken}
+          target={editTarget}
+          onClose={() => setEditTarget(null)}
+          onSaved={saved => {
+            // 서버가 돌려준 상품으로 바꾸되, 목록에서만 쓰는 값(관리자 판매 수 등)은 그대로 둔다
+            if (saved.kind === 'raffle') {
+              setRaffleProducts(prev => prev.map(r => (r.raffle_product_id === saved.product.raffle_product_id ? { ...r, ...saved.product } : r)))
+            } else if (saved.kind === 'kuji') {
+              setKujiSets(prev => prev.map(k => (k.kuji_set_id === saved.product.kuji_set_id ? { ...k, ...saved.product } : k)))
+            } else {
+              setStoreProducts(prev => prev.map(sp => (sp.store_product_id === saved.product.store_product_id ? { ...sp, ...saved.product, sold_count: sp.sold_count } : sp)))
+            }
+            setEditTarget(null)
+          }}
+        />
+      )}
     </div>
   )
 }

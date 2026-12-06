@@ -330,12 +330,8 @@ export default function ShopProductPage({
             <div className="price">
               {formatStorePrice(product.pay_type, product.price, product.category)}
             </div>
-            {/* 한정 상품만 — 품절이거나 마지막 1개일 때 알린다 (일반 상품은 개수를 보여주지 않는다) */}
-            {!regular && (soldOut || product.stock === 1) && (
-              <div className="price-sub">
-                {soldOut ? "현재 품절된 상품입니다" : "재고 1개 남음"}
-              </div>
-            )}
+            {/* 남은 개수는 고객에게 보여주지 않는다 (2026-12-06) — 다 팔렸을 때만 알린다 */}
+            {soldOut && <div className="price-sub">현재 품절된 상품입니다</div>}
 
             {product.description && (
               <>
@@ -420,7 +416,7 @@ export default function ShopProductPage({
                 <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>
                   {weekly
                     ? `계정당 한 주에 ${weekly.limit}장까지 · 이번 주 ${weeklyLeft}장 남음`
-                    : regular ? `한 번에 최대 ${maxQty}개` : `최대 ${product.stock}개까지 구매 가능`}
+                    : regular ? `한 번에 최대 ${maxQty}개` : "남은 수량 안에서 고를 수 있어요"}
                 </span>
               </div>
               <div
@@ -543,7 +539,7 @@ export default function ShopProductPage({
                 </button>
               </div>
               <div className="ticket-info">
-                <span>{weekly ? `이번 주 ${weeklyLeft}장 더 살 수 있어요` : regular ? "" : `남은 수량 ${product.stock.toLocaleString()}개`}</span>
+                <span>{weekly ? `이번 주 ${weeklyLeft}장 더 살 수 있어요` : ""}</span>
                 <span className="total">
                   총 {formatStorePrice(product.pay_type, total, product.category)}
                 </span>

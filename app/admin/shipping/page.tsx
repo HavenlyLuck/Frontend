@@ -6,7 +6,7 @@ import { CaretDownIcon, CopyIcon, DownloadSimpleIcon, MagnifyingGlassIcon, Packa
 import { ApiError } from '@/lib/api'
 import { AdminPageHeader, useAdminToken, useRefreshAdminBadges } from '@/components/admin/AdminShell'
 import {
-  CARRIERS, boxesToCsv, downloadCsv, fetchShippingBoxes, shipBox,
+  CARRIERS, DIRECT_HANDOFF, DIRECT_HANDOFF_TRACKING, isDirectHandoff, boxesToCsv, downloadCsv, fetchShippingBoxes, shipBox,
   type ShippingBox, type ShippingStatus,
 } from '@/lib/adminShipping'
 import { parseServerTime } from '@/lib/raffle'
@@ -152,11 +152,15 @@ function ShippingBoxCard({ box, onShip, collapsible = false }: {
     })
   }
 
+  const direct = isDirectHandoff(carrier)
+  const canSubmit = direct || tracking.trim() !== ''
+
   const submit = async () => {
-    if (!tracking.trim() || saving) return
+    if (!canSubmit || saving) return
+    if (direct && !confirm(`${box.nickname}님 상품을 택배 없이 "직접 전달"로 발송 완료 처리할까요?\n송장번호 없이 처리되고, 되돌릴 수 없어요.`)) return
     setSaving(true)
     try {
-      await onShip(carrier, tracking.trim())
+      await onShip(carrier, direct ? DIRECT_HANDOFF_TRACKING : tracking.trim())
     } catch (err) {
       alert(err instanceof ApiError ? err.message : '발송 처리 중 오류가 발생했어요.')
       setSaving(false)
@@ -181,7 +185,7 @@ function ShippingBoxCard({ box, onShip, collapsible = false }: {
             </span>
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>
-            {box.carrier} {box.trackingNumber} · 발송 {fmt(box.shippedAt)}
+            {isDirectHandoff(box.carrier) ? DIRECT_HANDOFF : `${box.carrier} ${box.trackingNumber}`} · 발송 {fmt(box.shippedAt)}
           </div>
         </div>
         <CaretDownIcon size={16} color="var(--text-tertiary)" style={{ flexShrink: 0 }} />
@@ -248,28 +252,37 @@ function ShippingBoxCard({ box, onShip, collapsible = false }: {
       {/* 발송 처리 */}
       {shipped ? (
         <div style={{ fontSize: 13, color: 'var(--text-secondary)', borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-          {box.carrier} · <b style={{ color: 'var(--text)' }}>{box.trackingNumber}</b>
+          {isDirectHandoff(box.carrier)
+            ? <b style={{ color: 'var(--text)' }}>{DIRECT_HANDOFF} (송장 없음)</b>
+            : <>{box.carrier} · <b style={{ color: 'var(--text)' }}>{box.trackingNumber}</b></>}
         </div>
       ) : (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
           <select value={carrier} onChange={e => setCarrier(e.target.value)} style={{ ...lightInput, width: 'auto' }}>
             {CARRIERS.map(c => <option key={c} value={c}>{c}</option>)}
+            <option value={DIRECT_HANDOFF}>{DIRECT_HANDOFF} (택배 없이)</option>
           </select>
-          <input
-            style={{ ...lightInput, flex: 1, minWidth: 160, width: 'auto' }}
-            placeholder="송장번호"
-            value={tracking}
-            onChange={e => setTracking(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') submit() }}
-          />
+          {direct ? (
+            <span style={{ flex: 1, minWidth: 160, alignSelf: 'center', fontSize: 13, color: 'var(--text-tertiary)' }}>
+              송장 없이 발송 완료로 바뀌어요 (지인 · 현장 전달)
+            </span>
+          ) : (
+            <input
+              style={{ ...lightInput, flex: 1, minWidth: 160, width: 'auto' }}
+              placeholder="송장번호"
+              value={tracking}
+              onChange={e => setTracking(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') submit() }}
+            />
+          )}
           <button
             onClick={submit}
-            disabled={!tracking.trim() || saving}
+            disabled={!canSubmit || saving}
             style={{
               padding: '8px 18px', borderRadius: 8, border: 'none', fontSize: 14, fontWeight: 700,
-              background: tracking.trim() ? 'var(--accent)' : 'var(--border)',
-              color: tracking.trim() ? '#fff' : 'var(--text-tertiary)',
-              cursor: tracking.trim() && !saving ? 'pointer' : 'default',
+              background: canSubmit ? 'var(--accent)' : 'var(--border)',
+              color: canSubmit ? '#fff' : 'var(--text-tertiary)',
+              cursor: canSubmit && !saving ? 'pointer' : 'default',
             }}
           >
             {saving ? '처리 중...' : '발송 처리'}

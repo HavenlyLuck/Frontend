@@ -542,6 +542,7 @@ export interface StoreProductResponse {
   gallery_urls?: string[]   // 상세 사진 ("상품 상세보기", 대표 사진 제외) — lib/productGallery.ts
   funding_disabled?: boolean   // 응모 전환 막기 (랜덤 상품 등) — 상세에 응모 전환 칸이 안 나온다
   funding_active?: boolean     // 목록에서만: 응모 전환 모금이 진행 중 — 카드에 "응모 전환 진행중" 배지
+  sold_count?: number | null   // 관리자 목록에서만: 지금까지 팔린 개수 (구매 취소 제외)
   // 판매 방식 (결제·쌀포인트 상점 모두) — limited: 남은 개수 표시·다 팔리면 매진 / regular: 개수 없이 계속 판매.
   // TODO(백엔드): 아직 안 보내면 모두 한정으로 본다 (lib/storeStock.ts)
   sale_mode?: 'limited' | 'regular'
@@ -571,12 +572,34 @@ export const STORE_CATEGORIES: Record<StorePayType, { id: StoreCategory; label: 
 
 // 품절 상품은 기본으로 빠진다 (응모 전환 모금 중인 상품은 재고 0이어도 나온다).
 // 관리자 화면·상품 상세처럼 품절 상품도 필요하면 includeSoldOut
-export function getStoreProducts(payType?: StorePayType, includeSoldOut = false) {
+// adminToken을 주면 관리자용으로 — 상품마다 팔린 개수(sold_count)가 같이 온다
+export function getStoreProducts(payType?: StorePayType, includeSoldOut = false, adminToken?: string) {
   const params = new URLSearchParams()
   if (payType) params.set('pay_type', payType)
   if (includeSoldOut) params.set('include_sold_out', 'true')
   const query = params.toString()
-  return request<StoreProductResponse[]>(`/store-products${query ? `?${query}` : ''}`)
+  return request<StoreProductResponse[]>(`/store-products${query ? `?${query}` : ''}`,
+    adminToken ? { headers: { Authorization: `Bearer ${adminToken}` } } : {})
+}
+
+// ── 게시한 상품 고치기 (관리자) — 판매가 시작되면 가격 · 응모권 수 · 마감 기한 · 장당 가격은 서버가 막는다 ──
+// TODO(백엔드): 아래 세 PATCH 전부 (보내지 않은 칸은 그대로)
+export function updateStoreProductInfo(token: string, id: number, patch: { product_name?: string; price?: number; description?: string | null; category?: StoreCategory }) {
+  return request<StoreProductResponse>(`/store-products/${id}/info`, {
+    method: 'PATCH', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(patch),
+  })
+}
+// price_krw · duration_days는 응모권이 한 장도 안 팔렸을 때만 (duration_days: 1 · 3 · 7 · 14, 지금부터 다시 셈)
+export function updateRaffleProductInfo(token: string, id: number, patch: { product_name?: string; description?: string | null; price_krw?: number; duration_days?: number }) {
+  return request<RaffleProductResponse>(`/raffles/${id}`, {
+    method: 'PATCH', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(patch),
+  })
+}
+// ticket_price는 한 장도 안 뽑혔을 때만
+export function updateKujiSetInfo(token: string, id: number, patch: { title?: string; description?: string | null; ticket_price?: number }) {
+  return request<KujiSetAdminResponse>(`/kuji/${id}`, {
+    method: 'PATCH', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(patch),
+  })
 }
 
 // 상점 상품의 응모 전환 모금 현황 — 응모권(가격 ÷ 응모권 가격)의 1/3(threshold)이 팔리면 응모 상품으로 전환된다
@@ -769,6 +792,31 @@ export interface InventoryItemResponse {
   avg_unit_cost: number    // 입고 단가의 수량 가중 평균(원)
   last_received_at: string | null
   posted_in?: string[]     // 목록에서만: 지금 판매 중인 곳 ("응모", "상점(일반)", "상점(쌀포인트)", "쿠지") — 비면 아무 데도 안 올라감
+  // 재고 조정 합계(+ 늘림 / − 줄임: 파손 · 분실 · 실사 차이 · 증정) — 입고 · 평균 원가와 별개로 재고만 바꾼다.
+  // TODO(백엔드): 아직 안 보냄 (없으면 0으로 본다). available에도 더해서 내려 주기
+  adjusted?: number
+}
+
+// 재고 조정 — 입고 기록을 고치지 않고 실물 수량만 맞춘다 (매입 기록 · 원가는 그대로)
+export type InventoryAdjustReason = 'damaged' | 'lost' | 'count' | 'giveaway' | 'other'
+export const INVENTORY_ADJUST_REASONS: { id: InventoryAdjustReason; label: string }[] = [
+  { id: 'damaged', label: '파손' },
+  { id: 'lost', label: '분실' },
+  { id: 'count', label: '실사 차이' },
+  { id: 'giveaway', label: '증정 · 샘플' },
+  { id: 'other', label: '기타' },
+]
+
+// TODO(백엔드): POST /inventory/adjustments — { item_id, quantity(± 정수, 0 아님), reason, memo } → 저장 · 재고 · 장부 반영
+export function createInventoryAdjustment(
+  token: string,
+  payload: { item_id: number; quantity: number; reason: InventoryAdjustReason; memo?: string },
+) {
+  return request<unknown>('/inventory/adjustments', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  })
 }
 
 export interface InventoryReceiptResponse {
@@ -938,6 +986,16 @@ export interface LedgerRound {
   tickets_sold: number             // 상점: 지금까지 팔린 개수 (구매 취소된 것 빼고)
   created_at: string | null
   closed_at: string | null
+  // 응모만: 당첨 상품의 보관함 줄 (되돌리기용). TODO(백엔드): 아직 안 보냄
+  winner_storage_item?: LedgerStorageItem | null
+}
+
+// 판매 기록 · 회차에 붙는 보관함 상품 — 관리자 "재고로 되돌리기" 대상
+export interface LedgerStorageItem {
+  storage_item_id: number
+  name: string
+  quantity: number
+  status: 'ready' | 'requested' | 'shipped' | 'converted' | 'reclaimed'
 }
 
 // 판매 한 줄 (결제 1건 · 쌀포인트 구매 1건) — 개인정보 없이 user_id만
@@ -953,6 +1011,19 @@ export interface LedgerSale {
   amount_krw: number               // 카드 결제 금액(원)
   amount_ssal: number              // 쓴 쌀포인트 (쌀포인트 상점 · 카드 상점 할인)
   status: 'pending' | 'confirmed' | 'refunded'
+  // 쿠지만: 이 결제로 나간 상 (라스트원은 grade "라스트원", 쌀포인트 상은 point_amount)
+  prizes?: { grade: string; name: string; quantity: number; point_amount?: number | null }[] | null
+  // 상점만: 이 결제로 보관함에 들어간 상품 (되돌리기용). TODO(백엔드): 아직 안 보냄
+  storage_items?: LedgerStorageItem[] | null
+}
+
+// 관리자 재고로 되돌리기 — 보관 중(ready)인 보관함 상품을 빼고 등록 상품 재고로 돌린다 (돈 · 게시 수량은 그대로)
+// TODO(백엔드): POST /storage/admin/{storage_item_id}/reclaim
+export function reclaimStorageItem(token: string, storageItemId: number) {
+  return request<unknown>(`/storage/admin/${storageItemId}/reclaim`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  })
 }
 
 export interface LedgerResponse {

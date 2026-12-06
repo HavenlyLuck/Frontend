@@ -43,12 +43,7 @@ export default function StoreProductCard({ product: p }: { product: StoreProduct
         <div className="card-title" style={soldOut ? { color: 'var(--text-tertiary)' } : undefined}>{p.product_name}</div>
         <div className="card-price store-price-row" style={soldOut ? { color: 'var(--text-tertiary)' } : undefined}>
           <span className="nowrap">{formatStorePrice(p.pay_type, p.price, p.category)}</span>
-          {/* 한정 상품만 — 마지막 1개일 때 알린다 (일반 상품은 개수를 보여주지 않는다) */}
-          {!regular && p.stock === 1 && (
-            <span className="store-stock-badge">
-              재고 {p.stock}개 남음
-            </span>
-          )}
+          {/* 남은 개수는 고객에게 보여주지 않는다 (2026-12-06) — 다 팔리면 SOLD OUT 도장만 */}
         </div>
       </div>
     </Link>
