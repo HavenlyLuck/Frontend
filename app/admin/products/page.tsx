@@ -8,6 +8,7 @@ import {
   DotsSixVerticalIcon,
   GiftIcon,
   GrainsIcon,
+  SparkleIcon,
   PaperclipIcon,
   TicketIcon,
 } from '@phosphor-icons/react'
@@ -21,6 +22,7 @@ import {
 import { fetchCatalog, isEventItem, type CatalogItem } from '@/lib/catalog'
 import { cancelRaffle, closeKuji, deleteStore, setStoreStock } from '@/lib/productActions'
 import CatalogPicker from '@/components/admin/CatalogPicker'
+import ContentPrizesPanel from '@/components/admin/ContentPrizesPanel'
 import ProductEditModal, { type EditTarget } from '@/components/admin/ProductEditModal'
 import ProductPhotosModal from '@/components/admin/ProductPhotosModal'
 import { replaceKujiImage, type GalleryTarget } from '@/lib/productGallery'
@@ -110,6 +112,8 @@ export default function AdminProductsPage() {
   }, [authChecked, adminToken])
 
   const [productTab, setProductTab] = useState<ProductType>('응모')
+  // 컨텐츠 탭 (번개 피하기 · 공모전 상품 — components/admin/ContentPrizesPanel.tsx). 게시 · 판매 목록이 없는 별도 화면
+  const [contentTab, setContentTab] = useState(false)
   const [saleFilter, setSaleFilter] = useState<SaleFilter>('selling')
   const [productPage, setProductPage] = useState(1)
   const [showAddForm, setShowAddForm] = useState(false)
@@ -777,6 +781,43 @@ export default function AdminProductsPage() {
 
   if (!authChecked) return null
 
+  const tabBar = (
+    <div className="admin-sale-toggle" role="tablist" aria-label="상품 종류">
+      {PRODUCT_TABS.map(t => (
+        <button
+          key={t}
+          role="tab"
+          aria-selected={!contentTab && productTab === t}
+          className={!contentTab && productTab === t ? 'active' : ''}
+          onClick={() => { setContentTab(false); setProductTab(t); setShowAddForm(false); setStoreCategory(null); setPickedItemId(null); setSaleFilter('selling'); setProductPage(1) }}
+        >
+          {TAB_ICON[t]} {t}
+        </button>
+      ))}
+      <button
+        role="tab"
+        aria-selected={contentTab}
+        className={contentTab ? 'active' : ''}
+        onClick={() => { setContentTab(true); setShowAddForm(false) }}
+      >
+        <SparkleIcon size={13} weight="fill" /> 컨텐츠
+      </button>
+    </div>
+  )
+
+  if (contentTab) {
+    return (
+      <div>
+        <AdminPageHeader
+          title="상품 게시"
+          description="번개 피하기 · 아이디어 공모전에 걸 상품을 칸마다 골라요. 실제 상품은 당첨되면 그 등록 상품 재고에서 빠져요."
+        />
+        <div className="admin-toolbar">{tabBar}</div>
+        {adminToken && <ContentPrizesPanel token={adminToken} />}
+      </div>
+    )
+  }
+
   return (
     <div>
       <AdminPageHeader
@@ -788,19 +829,7 @@ export default function AdminProductsPage() {
       />
 
       <div className="admin-toolbar">
-        <div className="admin-sale-toggle" role="tablist" aria-label="상품 종류">
-          {PRODUCT_TABS.map(t => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={productTab === t}
-              className={productTab === t ? 'active' : ''}
-              onClick={() => { setProductTab(t); setShowAddForm(false); setStoreCategory(null); setPickedItemId(null); setSaleFilter('selling'); setProductPage(1) }}
-            >
-              {TAB_ICON[t]} {t}
-            </button>
-          ))}
-        </div>
+        {tabBar}
         <div className="admin-sale-toggle" role="tablist" aria-label="판매 상태">
           {SALE_FILTERS.map(([key, label]) => (
             <button

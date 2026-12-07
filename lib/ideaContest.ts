@@ -35,7 +35,15 @@ export interface IdeaContestCurrent {
   week_start: string
   starts_at: string   // UTC
   ends_at: string     // UTC — 다음 월요일 0시(한국 시간)
-  prizes: { rank: number; ssal_ticket: number }[]
+  // 등수별 상품 — 관리자 "상품 게시 > 컨텐츠"에서 등록 (등록 전에는 쌀 응모권 10·7·5장). ssal_ticket은 응모권 상품일 때 장수
+  prizes: {
+    rank: number
+    ssal_ticket: number
+    kind?: 'point' | 'ticket' | 'goods' | 'avatar_voucher'
+    amount?: number
+    name?: string
+    image_url?: string | null
+  }[]
   max_entries_per_week: number
   my_entry_count: number
   entries: IdeaEntry[]

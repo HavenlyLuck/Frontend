@@ -174,7 +174,7 @@ export default function IdeaContestPage() {
           <div className="idea-intro-title">갖고 싶은 아바타 아이템, 직접 그려 주세요</div>
           <p>
             모자 · 옷 · 소품 · 배경 무엇이든 좋아요. 그림판에서 직접 그려서 응모해요. 잘 그리지 않아도 괜찮아요, 아이디어가 중요해요!
-            매주 아이디어가 좋은 <b>3명</b>을 뽑아 <b>쌀 응모권</b>을 드리고, 뽑힌 아이디어는 실제 아이템으로 만들어질 수 있어요.
+            매주 아이디어가 좋은 <b>3명</b>을 뽑아 <b>상품</b>을 드리고, 뽑힌 아이디어는 실제 아이템으로 만들어질 수 있어요.
           </p>
         </div>
         <div className="idea-prizes">
@@ -182,7 +182,15 @@ export default function IdeaContestPage() {
             <div key={p.rank} className={`idea-prize rank-${p.rank}`}>
               <CrownIcon size={p.rank === 1 ? 30 : 24} weight="fill" color={RANK_COLOR[p.rank]} />
               <div className="idea-prize-rank">{p.rank}등</div>
-              <div className="idea-prize-reward"><EmojiIcon name="ssal-ticket" /> 쌀 응모권 <b>{p.ssal_ticket}장</b></div>
+              <div className="idea-prize-reward">
+                {p.kind === 'goods' && p.image_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.image_url} alt="" className="idea-prize-photo" width={44} height={44} />
+                ) : (
+                  <EmojiIcon name={p.kind === 'point' ? 'rice' : p.kind === 'avatar_voucher' ? 'crown' : p.kind === 'goods' ? 'box' : 'ssal-ticket'} />
+                )}{' '}
+                {!p.kind || p.kind === 'ticket' ? <>쌀 응모권 <b>{p.ssal_ticket}장</b></> : <b>{p.name}</b>}
+              </div>
             </div>
           ))}
         </div>
@@ -192,7 +200,7 @@ export default function IdeaContestPage() {
       <ol className="idea-steps">
         <li><PaintBrushIcon size={22} weight="duotone" /><div><b>그림판에서 그리기</b><span>원하는 아이템을 직접 그려요</span></div></li>
         <li><PencilSimpleIcon size={22} weight="duotone" /><div><b>이름 붙여 등록</b><span>아이디어 이름과 설명을 적어 등록</span></div></li>
-        <li><CrownIcon size={22} weight="duotone" /><div><b>매주 3명 선정</b><span>쌀 응모권이 보관함에 바로 들어가요</span></div></li>
+        <li><CrownIcon size={22} weight="duotone" /><div><b>매주 3명 선정</b><span>상품이 보관함에 바로 들어가요</span></div></li>
       </ol>
 
       <div className="idea-columns">
