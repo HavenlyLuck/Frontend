@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CrownIcon, SparkleIcon, TrophyIcon } from "@phosphor-icons/react";
+import { CrownIcon, LightningIcon, SparkleIcon, TrophyIcon } from "@phosphor-icons/react";
 import PixelAvatar from "@/components/PixelAvatar";
 import { getCurrentContest, type ContestSeason } from "@/lib/avatarContest";
 import { getIdeaContest, type IdeaContestCurrent } from "@/lib/ideaContest";
-import { AVATAR_CONTEST_OPEN } from "@/lib/features";
+import { AVATAR_CONTEST_OPEN, LIGHTNING_OPEN } from "@/lib/features";
 
 // 아바타로 즐기는 컨텐츠 모음 — 앞으로 생길 컨텐츠도 여기에 카드로 추가한다
 export default function ContentsPage() {
@@ -34,6 +34,33 @@ export default function ContentsPage() {
       </div>
 
       <div className="contents-grid">
+        {LIGHTNING_OPEN ? (
+          <Link href="/contents/lightning" className="contents-card is-live">
+            <div className="contents-card-art">
+              <LightningIcon size={64} weight="fill" color="var(--gold)" />
+            </div>
+            <div className="contents-card-body">
+              <span className="contents-badge is-live">상시 진행</span>
+              <div className="contents-card-title">번개 피하기</div>
+              <div className="contents-card-desc">
+                쌀포인트 1,000P로 도전! 왼쪽·오른쪽 중 번개를 피해 7단계까지.
+                <br />
+                매 단계 상품받기 또는 한번 더 제끼기 — 끝까지 가면 포치타 인형!
+              </div>
+            </div>
+          </Link>
+        ) : (
+          <div className="contents-card is-soon" aria-disabled="true">
+            <div className="contents-card-art">
+              <LightningIcon size={64} weight="fill" color="var(--gold)" />
+            </div>
+            <div className="contents-card-body">
+              <span className="contents-badge">COMING SOON</span>
+              <div className="contents-card-title">번개 피하기</div>
+            </div>
+          </div>
+        )}
+
         <Link href="/contents/idea-contest" className="contents-card is-live">
           <div className="contents-card-art">
             {/* 검은 바탕 그림이라 screen으로 겹쳐 바탕을 지운다 */}

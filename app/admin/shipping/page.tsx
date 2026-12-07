@@ -17,7 +17,7 @@ const PAGE_SIZE = 10
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 20, marginBottom: 16, boxShadow: 'var(--shadow-sm)' }
 const lightInput: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 8, color: 'var(--text)', padding: '8px 12px', fontSize: 14, outline: 'none', width: '100%', boxSizing: 'border-box' }
 
-const SOURCE_LABEL = { raffle: '응모', kuji: '쿠지', store: '상점' } as const
+const SOURCE_LABEL = { raffle: '응모', kuji: '쿠지', store: '상점', lightning: '번개' } as const
 
 // 서버 시각은 끝에 Z 없는 UTC라서 parseServerTime으로 읽어야 한국 시간으로 맞게 나온다
 const fmt = (iso: string | null) => (iso ? new Date(parseServerTime(iso)).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-')

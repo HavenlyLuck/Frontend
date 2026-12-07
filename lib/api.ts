@@ -218,7 +218,7 @@ export interface PointsResponse {
 
 // 쌀포인트 거래 내역 — 최신순. amount는 지급 +, 차감 -
 // store_discount: 상점 카드 결제 할인에 사용, store_discount_refund: 그 구매를 취소해 돌려받음, kuji_prize: 쿠지 쌀포인트 상 당첨, storage_convert: (쓰지 않음 — 보관 기한 전환은 쌀 응모권으로 준다), attendance: 출석체크
-export type PointTransactionReason = 'store_purchase' | 'admin_grant' | 'raffle_consolation' | 'avatar_purchase' | 'store_discount' | 'store_discount_refund' | 'withdrawal' | 'kuji_prize' | 'storage_convert' | 'attendance'
+export type PointTransactionReason = 'store_purchase' | 'admin_grant' | 'raffle_consolation' | 'avatar_purchase' | 'store_discount' | 'store_discount_refund' | 'withdrawal' | 'kuji_prize' | 'storage_convert' | 'attendance' | 'lightning_entry' | 'lightning_prize'
 
 export interface PointTransactionResponse {
   transaction_id: number
@@ -653,7 +653,7 @@ export function purchaseStoreProduct(token: string, storeProductId: number, quan
 
 export interface StorageItemResponse {
   storage_item_id: number
-  source: 'raffle' | 'store' | 'kuji'
+  source: 'raffle' | 'store' | 'kuji' | 'lightning'
   raffle_product_id: number | null
   store_product_id: number | null
   kuji_set_id: number | null
@@ -972,8 +972,11 @@ export interface LedgerOutflow {
   round_id: string | null          // raffle-12 · kuji-3 · store-5
   catalog_item_id: number | null   // 등록 상품 (연결 안 했으면 null)
   item_name: string
-  quantity: number                 // 반품 · 보관 기한 전환(물건이 회사에 남음)은 음수
-  reason: 'raffle_win' | 'kuji_prize' | 'kuji_last_one' | 'store_sale' | 'ssal_shop' | 'storage_convert' | 'return'
+  quantity: number                 // 반품 · 보관 기한 전환 · 재고로 되돌리기(물건이 회사에 남음)는 음수, 재고 조정은 −조정 수량
+  // reclaim: 관리자가 보관함 상품을 재고로 되돌림 · adjust: 재고 조정 (파손 · 분실 · 실사 차이 · 증정 · 기타)
+  reason: 'raffle_win' | 'kuji_prize' | 'kuji_last_one' | 'store_sale' | 'ssal_shop' | 'storage_convert' | 'return' | 'reclaim' | 'adjust'
+  adjust_reason?: InventoryAdjustReason | null   // reason=adjust만: 조정 사유
+  memo?: string | null                           // reason=adjust만: 조정 메모
 }
 
 export interface LedgerRound {
@@ -1459,7 +1462,7 @@ export function registerReferral(token: string, referralCode: string) {
 // storage_convert: 보관 기한 전환, review_photo: 사진 후기 보상, attendance: 출석체크 10일 연속
 export interface FreeTicketResponse {
   free_ticket_id: number
-  kind: 'first_purchase' | 'referral' | 'signup_event' | 'store_purchase' | 'idea_contest' | 'storage_convert' | 'review_photo' | 'attendance'
+  kind: 'first_purchase' | 'referral' | 'signup_event' | 'store_purchase' | 'idea_contest' | 'storage_convert' | 'review_photo' | 'attendance' | 'lightning'
   related_nickname: string | null
   created_at: string
 }
