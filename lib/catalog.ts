@@ -24,6 +24,7 @@ export interface CatalogItem {
   purchasedQty: number      // 지금까지 매입한 개수 (등록용 빈 기록 제외)
   avgUnitCost: number       // 매입 단가 평균(원)
   adjustedQty: number       // 재고 조정 합계 (+/−, 파손 · 분실 등) — 서버가 아직 안 주면 0
+  availableQty: number      // 게시할 수 있는 남은 재고 = 입고 + 조정 − 나간 수 − 다른 곳에 게시해 둔 수 (서버 available)
   soldQty: number           // 지금까지 나간 개수 (서버 계산 — 응모 당첨 · 쿠지 · 상점 판매, 반품 · 보관 기한 전환은 빠짐)
   postedIn: string[]        // 지금 판매 중인 곳 (응모 · 상점(일반) · 상점(쌀포인트) · 쿠지) — 비면 아무 데도 안 올라감
 }
@@ -40,6 +41,7 @@ function toCatalogItem(i: InventoryItemResponse): CatalogItem {
     purchasedQty: onlyPlaceholder ? 0 : i.total_received,
     avgUnitCost: i.avg_unit_cost,
     soldQty: i.sold,
+    availableQty: i.available,
     adjustedQty: i.adjusted ?? 0,
     postedIn: i.posted_in ?? [],
   }
@@ -165,3 +167,6 @@ export async function deleteCatalogItem(token: string, id: number): Promise<void
 
 // 실물 재고 = 입고 + 재고 조정 − 나간 수 (게시해 둔 개수도 아직 회사에 있으니 재고에 포함). 주문 후 매입으로 먼저 팔리면 음수
 export const catalogStock = (it: Pick<CatalogItem, 'purchasedQty' | 'adjustedQty' | 'soldQty'>) => it.purchasedQty + it.adjustedQty - it.soldQty
+
+// 쌀 응모권처럼 이벤트 · 보상으로 주는 상품 — 실물 재고가 아니라 세지 않는다 (사용자 결정 2026-11-28)
+export const isEventItem = (name: string) => name.includes('응모권')

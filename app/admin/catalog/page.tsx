@@ -6,7 +6,7 @@ import { MagnifyingGlassIcon, PaperclipIcon, WarningCircleIcon } from '@phosphor
 import { AdminPageHeader, useAdminToken } from '@/components/admin/AdminShell'
 import { ApiError, INVENTORY_ADJUST_REASONS, createInventoryAdjustment, type InventoryAdjustReason } from '@/lib/api'
 import { josa } from '@/lib/josa'
-import { catalogStock, createCatalogItem, deleteCatalogItem, fetchCatalog, updateCatalogItem, type CatalogItem } from '@/lib/catalog'
+import { catalogStock, isEventItem, createCatalogItem, deleteCatalogItem, fetchCatalog, updateCatalogItem, type CatalogItem } from '@/lib/catalog'
 import { PRODUCT_INFO_FIELDS, parseProductDescription, productInfoTemplate } from '@/lib/productInfo'
 import PurchasePanel from '@/components/admin/PurchasePanel'
 
@@ -247,8 +247,6 @@ export default function AdminCatalogPage() {
   )
 }
 
-// 쌀 응모권처럼 이벤트 · 보상으로 주는 상품 — 실물 재고가 아니라 세지 않는다 (사용자 결정 2026-11-28)
-const isEventItem = (name: string) => name.includes('응모권')
 
 // 재고 = 입고 + 재고 조정 − 나간 수 (응모 당첨 · 쿠지 · 상점 판매. 구매 취소 · 보관 기한 전환 · 되돌리기는 다시 재고로)
 function StockText({ item }: { item: CatalogItem }) {
@@ -309,7 +307,7 @@ function AdjustModal({ token, item, onClose, onDone }: { token: string; item: Ca
   })
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay open" onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-label="재고 조정" onClick={e => e.stopPropagation()} style={{ maxWidth: 420, margin: '0 16px' }}>
         <div className="modal-title">재고 조정</div>
         <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 16, lineHeight: 1.6 }}>

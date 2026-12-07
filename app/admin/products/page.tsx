@@ -18,7 +18,7 @@ import {
   PRODUCT_TABS,
   type ProductType, type KujiItem, type Product,
 } from '@/lib/adminProducts'
-import { fetchCatalog, type CatalogItem } from '@/lib/catalog'
+import { fetchCatalog, isEventItem, type CatalogItem } from '@/lib/catalog'
 import { cancelRaffle, closeKuji, deleteStore, setStoreStock } from '@/lib/productActions'
 import CatalogPicker from '@/components/admin/CatalogPicker'
 import ProductEditModal, { type EditTarget } from '@/components/admin/ProductEditModal'
@@ -126,9 +126,28 @@ export default function AdminProductsPage() {
   const [catalog, setCatalog] = useState<CatalogItem[] | null>(null)
   const [pickedItemId, setPickedItemId] = useState<number | null>(null)
   const pickedItem = catalog?.find(i => i.id === pickedItemId) ?? null
+  // 남은 재고 확인(게시 · 수량 조정)에도 쓰니 처음부터 불러 두고, 게시 · 수량 조정 뒤에 다시 불러온다
+  const reloadCatalog = () => { if (adminToken) fetchCatalog(adminToken).then(setCatalog).catch(() => setCatalog(prev => prev ?? [])) }
   useEffect(() => {
-    if (showAddForm && catalog === null && adminToken) fetchCatalog(adminToken).then(setCatalog).catch(() => setCatalog([]))
-  }, [showAddForm, adminToken, catalog])
+    if (catalog === null && adminToken) reloadCatalog()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adminToken, catalog])
+
+  // 남은 재고로 게시 막기 (2026-12-07) — 상점 · 쿠지는 실제 있는 상품만, 응모는 주문 후 매입이라 재고 없어도 게시(확인 창).
+  // 남은 재고 = 입고 + 조정 − 나간 수 − 다른 곳에 게시해 둔 수 (서버 available). 쌀 응모권 같은 이벤트 상품은 세지 않는다.
+  // 막히면 이유 문구, 통과면 null. TODO(백엔드): 서버도 같은 기준으로 막기
+  function stockShortage(needs: { itemId: number; qty: number }[]): string | null {
+    const total = new Map<number, number>()
+    for (const n of needs) total.set(n.itemId, (total.get(n.itemId) ?? 0) + n.qty)
+    for (const [itemId, qty] of total) {
+      const item = catalog?.find(i => i.id === itemId)
+      if (!item || isEventItem(item.name)) continue
+      if (qty > item.availableQty) {
+        return `"${item.name}" 남은 재고가 ${Math.max(0, item.availableQty)}개라 ${qty}개를 올릴 수 없어요. (입고 + 조정 − 판매 − 다른 곳에 게시한 수량) 입고를 먼저 적거나 수량을 줄여 주세요.`
+      }
+    }
+    return null
+  }
 
   // 고른 상품으로 상품명·사진·설명을 채운다 (사진은 게시할 때 파일로 바꿔 올린다).
   // 설명 칸 = 등록 상품 설명(상품정보제공고시) — 게시할 상품에만 붙일 부가 설명은 그 위에 적으면 된다
@@ -362,7 +381,8 @@ export default function AdminProductsPage() {
     if (!sp) return null
     const changeStock = (next: number) => runProductAction(key, async () => {
       const updated = await setStoreStock(adminToken!, sp, next)
-      setStoreProducts(prev => prev.map(s => (s.store_product_id === sp.store_product_id ? updated : s)))
+      setStoreProducts(prev => prev.map(s => (s.store_product_id === sp.store_product_id ? { ...updated, sold_count: s.sold_count } : s)))
+      reloadCatalog()
     })
     const regular = isRegular(sp)
     return (
@@ -378,6 +398,9 @@ export default function AdminProductsPage() {
               const next = Number(input.replace(/[^0-9]/g, ''))
               if (!Number.isInteger(next) || input.trim() === '') return alert('숫자로 적어주세요.')
               if (next === sp.stock) return
+              // 늘릴 때는 늘리는 만큼이 남은 재고 안이어야 한다
+              const short = next > sp.stock && sp.catalog_item_id != null ? stockShortage([{ itemId: sp.catalog_item_id, qty: next - sp.stock }]) : null
+              if (short) return alert(short)
               changeStock(next)
             }}
           >
@@ -1052,6 +1075,9 @@ export default function AdminProductsPage() {
                     setRaffleSubmitError('가격은 숫자로 입력해주세요.')
                     return
                   }
+                  // 응모는 주문 후 매입 — 재고 없이도 올리되 한 번 확인받는다
+                  if (!isEventItem(pickedItem.name) && pickedItem.availableQty < 1
+                    && !confirm(`"${pickedItem.name}" 남은 재고가 없어요.\n\n재고 없이 응모로 올릴까요? 추첨이 끝나면 거래처에서 떼 와서 영업일 7일 안에 보내야 해요.`)) return
                   try {
                     setRaffleSubmitting(true)
                     setRaffleSubmitError(null)
@@ -1066,6 +1092,7 @@ export default function AdminProductsPage() {
                       catalog_item_id: pickedItem.id,
                     })
                     setRaffleProducts(prev => [created, ...prev])
+                    reloadCatalog()
                     resetNewProductForm()
                     setShowAddForm(false)
                   } catch (err) {
@@ -1100,6 +1127,12 @@ export default function AdminProductsPage() {
                     setRaffleSubmitError('판매 수량은 1개 이상 숫자로 입력해주세요.')
                     return
                   }
+                  // 상점은 실제 있는 상품만 — 남은 재고보다 많이 못 올린다
+                  const storeShort = unlimited ? null : stockShortage([{ itemId: pickedItem.id, qty: stockNum }])
+                  if (storeShort) {
+                    setRaffleSubmitError(storeShort)
+                    return
+                  }
                   try {
                     setRaffleSubmitting(true)
                     setRaffleSubmitError(null)
@@ -1116,6 +1149,7 @@ export default function AdminProductsPage() {
                       catalog_item_id: pickedItem.id,
                     })
                     setStoreProducts(prev => [created, ...prev])
+                    reloadCatalog()
                     // 서버가 아직 한정 판매를 저장하지 못하면 개수 없이(무제한) 올라간다 — 조용히 넘어가지 않게 알린다
                     if (!unlimited && created.sale_mode === 'regular') {
                       alert('게시는 됐지만 서버가 아직 판매 수량을 저장하지 못해 개수 없이 올라갔어요.\n서버 작업이 끝나면 이 상품을 내리고 다시 게시해 주세요.')
@@ -1145,6 +1179,17 @@ export default function AdminProductsPage() {
                 }
                 if (!newImageFile) {
                   setRaffleSubmitError('쿠지 대표 이미지를 올려주세요.')
+                  return
+                }
+                // 쿠지는 실제 있는 상품만 — 실물 상 개수 + 라스트원이 남은 재고 안에 들어와야 한다 (쌀포인트 상은 제외)
+                const kujiShort = stockShortage([
+                  ...[...filledItems(kujiItems), ...filledItems(lowerItems)]
+                    .filter(it => it.kind !== 'point' && it.itemId != null)
+                    .map(it => ({ itemId: it.itemId!, qty: Number(it.count) || 1 })),
+                  ...(lastOneItem.name.trim() && lastOneItem.itemId != null ? [{ itemId: lastOneItem.itemId, qty: 1 }] : []),
+                ])
+                if (kujiShort) {
+                  setRaffleSubmitError(kujiShort)
                   return
                 }
                 // 상품 사진은 미리보기용 data URL(또는 등록 상품 사진 URL)로 들고 있어서 파일로 바꿔 보낸다
@@ -1184,6 +1229,7 @@ export default function AdminProductsPage() {
                     return
                   }
                   setKujiSets(prev => [created, ...prev])
+                  reloadCatalog()
                   resetNewProductForm()
                   setShowAddForm(false)
                 } catch (err) {
