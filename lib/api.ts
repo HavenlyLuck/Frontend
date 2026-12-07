@@ -543,6 +543,7 @@ export interface StoreProductResponse {
   funding_disabled?: boolean   // 응모 전환 막기 (랜덤 상품 등) — 상세에 응모 전환 칸이 안 나온다
   funding_active?: boolean     // 목록에서만: 응모 전환 모금이 진행 중 — 카드에 "응모 전환 진행중" 배지
   sold_count?: number | null   // 관리자 목록에서만: 지금까지 팔린 개수 (구매 취소 제외)
+  catalog_item_id?: number | null   // 등록 상품 — 수량을 늘릴 때 남은 재고 확인용
   // 판매 방식 (결제·쌀포인트 상점 모두) — limited: 남은 개수 표시·다 팔리면 매진 / regular: 개수 없이 계속 판매.
   // TODO(백엔드): 아직 안 보내면 모두 한정으로 본다 (lib/storeStock.ts)
   sale_mode?: 'limited' | 'regular'

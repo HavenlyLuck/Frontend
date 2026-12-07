@@ -115,7 +115,7 @@ export default function ProductEditModal({ token, target, onClose, onSaved }: {
   }
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay open" onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-label="게시한 상품 고치기" onClick={e => e.stopPropagation()} style={{ maxWidth: 520, margin: '0 16px', maxHeight: '90vh', overflowY: 'auto' }}>
         <div className="modal-title">상품 고치기</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
