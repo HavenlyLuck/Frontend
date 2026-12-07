@@ -23,6 +23,8 @@ const REASON_LABEL: Record<PointTransactionReason, string> = {
   kuji_prize: '쿠지 당첨',
   storage_convert: '보관함 기한 전환',
   attendance: '출석체크',
+  lightning_entry: '번개 피하기 참가',
+  lightning_prize: '번개 피하기 상품',
 }
 
 type Filter = 'all' | 'earn' | 'spend'

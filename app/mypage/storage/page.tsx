@@ -383,7 +383,7 @@ export default function StoragePage() {
                 <div className="entry-title">{title}</div>
                 <div className="entry-meta">
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                    {item.source === 'store' ? <ShoppingBagIcon size={12} /> : <ConfettiIcon size={12} color="var(--gold)" />} {item.source === 'store' ? '구매' : item.source === 'kuji' ? '쿠지 당첨' : '당첨'}
+                    {item.source === 'store' ? <ShoppingBagIcon size={12} /> : <ConfettiIcon size={12} color="var(--gold)" />} {item.source === 'store' ? '구매' : item.source === 'kuji' ? '쿠지 당첨' : item.source === 'lightning' ? '번개 피하기' : '당첨'}
                   </span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><CalendarIcon size={12} /> {kstDate(item.created_at)}</span>
                   {value && <span>{value}</span>}
