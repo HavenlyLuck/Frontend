@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowClockwiseIcon, CrownIcon, EyeIcon, EyeSlashIcon, HeartIcon } from '@phosphor-icons/react'
 import { ApiError } from '@/lib/api'
+import { getContentPrizes } from '@/lib/contentPrizes'
 import { AdminPageHeader, useAdminToken } from '@/components/admin/AdminShell'
 import { cloudinarySized } from '@/lib/image'
 import { formatKstDateTime } from '@/lib/date'
@@ -12,7 +13,6 @@ import {
 } from '@/lib/ideaContest'
 
 const RANK_COLOR: Record<number, string> = { 1: '#f3c94f', 2: '#cfd6e2', 3: '#d49a6a' }
-const PRIZE: Record<number, number> = { 1: 10, 2: 7, 3: 5 }
 
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden', boxShadow: 'var(--shadow-sm)' }
 const smallBtn = (active = false): React.CSSProperties => ({
@@ -21,7 +21,7 @@ const smallBtn = (active = false): React.CSSProperties => ({
   background: active ? 'var(--accent-tint)' : 'var(--surface)', color: active ? 'var(--accent-fg)' : 'var(--text-secondary)',
 })
 
-// 아바타 아이디어 공모전 — 주가 끝나면 응모작 중 1·2·3등을 골라 쌀 응모권을 지급한다 (1등 10장, 2등 7장, 3등 5장)
+// 아바타 아이디어 공모전 — 주가 끝나면 응모작 중 1·2·3등을 골라 상품을 지급한다 (등수별 상품은 상품 게시 > 컨텐츠, lib/contentPrizes.ts)
 export default function AdminIdeaContestPage() {
   const token = useAdminToken()
   const [weeks, setWeeks] = useState<IdeaAdminWeek[] | null>(null)
@@ -30,6 +30,13 @@ export default function AdminIdeaContestPage() {
   const [picks, setPicks] = useState<(number | null)[]>([null, null, null])   // 1·2·3등에 고른 응모작
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // 등수별 상품 이름 — 등록 전이면 기본값(응모권 10·7·5장)
+  const [prizeName, setPrizeName] = useState<Record<number, string>>({})
+  useEffect(() => {
+    getContentPrizes(token, 'idea_contest')
+      .then(r => setPrizeName(Object.fromEntries((r.prizes.length ? r.prizes : r.defaults).map(p => [p.slot, p.name]))))
+      .catch(() => {})
+  }, [token])
 
   const loadWeeks = useCallback(async () => {
     try {
@@ -77,7 +84,7 @@ export default function AdminIdeaContestPage() {
 
   const award = async () => {
     if (!week || chosen.length === 0 || !gapless || sameUser) return
-    const lines = chosen.map((id, i) => `${i + 1}등 ${byId.get(id)?.nickname} · "${byId.get(id)?.title}" → 쌀 응모권 ${PRIZE[i + 1]}장`)
+    const lines = chosen.map((id, i) => `${i + 1}등 ${byId.get(id)?.nickname} · "${byId.get(id)?.title}" → ${prizeName[i + 1] ?? '(상품 미등록)'}`)
     if (!confirm(`${weekLabel(week)} 수상작을 확정할까요?\n\n${lines.join('\n')}\n\n쌀 응모권이 바로 지급되고, 되돌릴 수 없어요.`)) return
     setBusy(true)
     try {
@@ -106,7 +113,7 @@ export default function AdminIdeaContestPage() {
     <div>
       <AdminPageHeader
         title="아이디어 공모전"
-        description="천운 아바타 아이디어 공모전 — 고객이 그림판으로 그린 아이디어 중 매주 3명을 뽑아요. 주가 끝난 뒤(월요일 0시 이후) 고를 수 있고, 확정하면 1등 쌀 응모권 10장, 2등 7장, 3등 5장이 바로 지급돼요."
+        description="천운 아바타 아이디어 공모전 — 고객이 그림판으로 그린 아이디어 중 매주 3명을 뽑아요. 주가 끝난 뒤(월요일 0시 이후) 고를 수 있고, 확정하면 상품 게시 > 컨텐츠에 등록한 등수별 상품이 바로 지급돼요."
         actions={<button style={smallBtn()} onClick={() => { loadWeeks(); loadEntries() }}><ArrowClockwiseIcon size={14} /> 새로고침</button>}
       />
 
@@ -173,7 +180,7 @@ export default function AdminIdeaContestPage() {
                 <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {e.rank && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 800, color: RANK_COLOR[e.rank] }}>
-                      <CrownIcon size={13} weight="fill" /> {e.rank}등 · 쌀 응모권 {PRIZE[e.rank]}장 지급
+                      <CrownIcon size={13} weight="fill" /> {e.rank}등 수상
                     </span>
                   )}
                   <span className="idea-cat-badge">{categoryLabel(e.category)}</span>

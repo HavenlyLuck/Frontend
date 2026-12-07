@@ -43,10 +43,9 @@ export default function ContentsPage() {
               <span className="contents-badge is-live">상시 진행</span>
               <div className="contents-card-title">번개 피하기</div>
               <div className="contents-card-desc">
-                쌀포인트 1,000P로 도전! 왼쪽·오른쪽 중 번개를 피해 7단계까지.
-                <br />
-                매 단계 상품받기 또는 한번 더 제끼기 — 끝까지 가면 포치타 인형!
+                번개를 피해서 상품을 획득해 보세요!
               </div>
+              <div className="contents-card-meta">확률은 50%</div>
             </div>
           </Link>
         ) : (
@@ -80,7 +79,11 @@ export default function ContentsPage() {
             <div className="contents-card-desc">
               여러분들의 아이디어를 실제로 구현해드립니다!
               <br />
-              매주 3명을 뽑아 1등은 쌀 응모권 10장, 2등은 7장, 3등은 5장을 드려요.
+              매주 3명을 뽑아{" "}
+              {idea?.prizes.length
+                ? idea.prizes.map(p => `${p.rank}등 ${!p.kind || p.kind === "ticket" ? `쌀 응모권 ${p.ssal_ticket}장` : p.name}`).join(", ")
+                : "상품"}
+              을 드려요.
             </div>
             {idea && (
               <div className="contents-card-meta">
