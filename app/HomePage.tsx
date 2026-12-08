@@ -17,6 +17,7 @@ import HomeHero, { WinnerTicker } from "@/components/HomeHero";
 import { fetchKujiList, type KujiListItem } from "@/lib/kujiList";
 import { formatRaffleCountdown, getListedRaffles, isListedRaffleVisible, isOfficialRaffle, isSoldOutRaffle, rafflePercent } from "@/lib/raffle";
 import OfficialBadge from "@/components/OfficialBadge";
+import RaffleWeeklyBadge from "@/components/RaffleWeeklyBadge";
 import EmojiIcon from '@/components/EmojiIcon'
 
 // 마감임박 섹션과 히어로 캐러셀은 아직 "준비중" 상태로 표시 (응모상품 섹션만 백엔드 연동됨)
@@ -132,8 +133,12 @@ export default function HomePage() {
       <div className="home-container">
         {/* 응모상품 */}
         <div className="section-header">
-          <div className="section-title"><TicketIcon size={18} weight="fill" color="var(--accent)" /> 응모상품</div>
-          <Link className="see-all" href="/eungmo">전체보기 →</Link>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+            <div className="section-title"><TicketIcon size={18} weight="fill" color="var(--accent)" /> 응모상품</div>
+            <RaffleWeeklyBadge />
+          </div>
+          {/* 휴대폰에서 안내 배지가 아랫줄로 내려가도 전체보기는 제목 줄에 맞춘다 */}
+          <Link className="see-all" href="/eungmo" style={{ alignSelf: "flex-start", marginTop: -4 }}>전체보기 →</Link>
         </div>
 
         {openRaffleItems.length === 0 ? (

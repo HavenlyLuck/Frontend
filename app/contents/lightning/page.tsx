@@ -22,7 +22,7 @@ import { StormEngine } from './stormEngine'
 
 /*
  * 번개 피하기 — 1,000P로 시작해 좌/우 중 한 쪽으로 피한다 (번개는 50%로 한 쪽에 떨어진다).
- * 피하면 그 단계 상품이 걸리고 "상품받기"(받고 끝) 또는 "한번 더 제끼기"(다음 단계) 중에 고른다.
+ * 피하면 그 단계 상품이 걸리고 "상품받기"(받고 끝) 또는 "한번 더 피하기"(다음 단계) 중에 고른다.
  * 번개 쪽은 서버가 정한다 — 이 화면은 결과를 연출만 한다. 새로고침해도 진행 중인 판은 서버에 남아 이어서 할 수 있다.
  *
  * 장면은 캔버스(./stormEngine.ts)가 자기 루프로 그리고, 이 파일은 순서만 정한다:
@@ -268,7 +268,7 @@ export default function LightningPage() {
     notifyPointsUpdated()
   })
 
-  // 한번 더 제끼기 — 서버 판은 그대로 두고 다음 단계 선택 화면으로
+  // 한번 더 피하기 — 서버 판은 그대로 두고 다음 단계 선택 화면으로
   const goNext = () => {
     engineRef.current?.reset()
     setPhase('choose')
@@ -408,7 +408,7 @@ export default function LightningPage() {
               </button>
               {nextPrize && (
                 <button type="button" className="lt-btn is-primary" onClick={goNext} disabled={!!busy}>
-                  <LightningIcon size={18} weight="fill" /> 한번 더 제끼기
+                  <LightningIcon size={18} weight="fill" /> 한번 더 피하기
                 </button>
               )}
             </div>

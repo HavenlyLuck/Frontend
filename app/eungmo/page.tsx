@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { TicketIcon } from '@phosphor-icons/react'
 import type { RaffleProductResponse } from '@/lib/api'
 import RaffleCard from '@/components/RaffleCard'
+import RaffleWeeklyBadge from '@/components/RaffleWeeklyBadge'
 import { getListedRaffles, isListedRaffleVisible } from '@/lib/raffle'
 
 interface RaffleWithDeadline extends RaffleProductResponse {
@@ -36,7 +37,10 @@ export default function EungmoPage() {
     <div>
       <div className="home-container">
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
-          <div className="section-title"><TicketIcon size={18} weight="fill" color="var(--accent)" /> 응모상품</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+            <div className="section-title"><TicketIcon size={18} weight="fill" color="var(--accent)" /> 응모상품</div>
+            <RaffleWeeklyBadge />
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <a href="/guide#응모" style={{ fontSize: 12, color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '7px 12px', background: 'var(--bg-subtle)' }}>
               도움이 필요하다면?
