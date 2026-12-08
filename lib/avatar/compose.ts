@@ -77,12 +77,12 @@ export function avatarKey(c: AvatarConfig): string {
   return [c.v, c.hair, ...WEAR_SLOTS.map(slot => c[slot] ?? 'x')].join('-')
 }
 
-// 겹쳐 그릴 층 (뒤 → 앞)
-function layersOf(c: AvatarConfig): string[][] {
+// 겹쳐 그릴 층 (뒤 → 앞). blink면 얼굴까지 바꾸는 머리 바로 위에 감은 눈 층을 얹는다 (모자·소품은 그 위에 그대로 덮인다)
+function layersOf(c: AvatarConfig, blink = false): string[][] {
   // 상점 머리를 입었으면 무료 머리 모양 대신 그 머리를 그린다
   const hair = c.hairItem ?? HAIRS.find(h => h.id === c.hair)?.layer
   const ids = LAYER_ORDER.map(slot => (slot === 'hairItem' ? hair : c[slot]))
-  return ids.filter((id): id is string => !!id && !!ITEMS[id]).map(id => ITEMS[id])
+  return ids.filter((id): id is string => !!id && !!ITEMS[id]).flatMap(id => (blink && FULL_HEAD_BLINK[id] ? [ITEMS[id], FULL_HEAD_BLINK[id]] : [ITEMS[id]]))
 }
 
 // 배경을 깔 때 쓰는 색 (참고 그림의 연두색)
@@ -134,6 +134,38 @@ const EYE_COLUMNS = [15, 22]
 const EYE_ROWS = [13, 14, 15, 16].map(y => y + AVATAR_TOP_PAD)
 const EYE_CLOSED_ROW = 15 + AVATAR_TOP_PAD
 const SKIN = hexToRgb(DEFAULT_SKIN)
+
+// 얼굴까지 바꾸는 머리(원뿔·괴물·외계인)의 감은 눈 — 머리마다 눈 모양이 달라 고칠 칸을 따로 적는다.
+// [원래 그림 행, 시작 열, 덮어쓸 글자들] ('.'은 그대로 둔다)
+function blinkLayer(edits: [number, number, string][]): string[] {
+  const rows = Array.from({ length: AVATAR_H }, () => [...'.'.repeat(HD_W)])
+  for (const [y, x, s] of edits) [...s].forEach((ch, i) => { if (ch !== '.') rows[y + AVATAR_TOP_PAD][x + i] = ch })
+  return rows.map(r => r.join(''))
+}
+// 외계인 — 큰 까만 눈(8~14행)과 눈 테두리를 초록 피부로 덮고 가운데(11행) 한 줄만 남겨 가늘게 감은 눈으로.
+// 머리 바깥선(옆이 투명한 칸)은 그대로 두고, 눈이 머리 끝에 닿은 칸은 바깥선으로 막는다
+function alienBlink(): [number, number, string][] {
+  const head = ITEMS['hair-alien']
+  if (!head) return []
+  const edits: [number, number, string][] = []
+  const open = (row: string, x: number) => x < 0 || x >= row.length || row[x] === '.' || row[x] === '-'
+  for (let y = 8; y <= 14; y++) {
+    const row = head[y + AVATAR_TOP_PAD]
+    ;[...row].forEach((ch, x) => {
+      const edge = open(row, x - 1) || open(row, x + 1)
+      if (ch === 'd' || ch === 'O') edits.push([y, x, edge ? 'A' : y === 11 ? 'd' : 'ε'])
+      else if (ch === 'A' && !edge) edits.push([y, x, 'ε'])
+    })
+  }
+  return edits
+}
+const FULL_HEAD_BLINK: Record<string, string[]> = {
+  // 원뿔 — 윗눈꺼풀(11행)을 피부로 덮고, 눈(12행)을 한 줄 선으로
+  'hair-cone-head': blinkLayer([[11, 14, 'GGG'], [11, 21, 'GGG'], [12, 14, 'DDDG'], [12, 21, 'DDD']]),
+  // 괴물 — 노란 눈알(10행)을 짙은 눈꺼풀 색으로
+  'hair-monster': blinkLayer([[10, 13, 'γγγ'], [10, 20, 'γγγ']]),
+  'hair-alien': blinkLayer(alienBlink()),
+}
 // 피부 아이템 id → 바꿔 칠할 피부 글자 색 (G·F·E·M)
 const SKIN_RGB: Record<string, Record<string, [number, number, number]>> = Object.fromEntries(
   AVATAR_SHOP_ITEMS.filter(i => i.skin).map(i => [i.id, Object.fromEntries(Object.entries(SKIN_TONES[i.skin!]).map(([k, v]) => [k, hexToRgb(v)]))]),
@@ -157,9 +189,9 @@ export function composeAvatar(c: AvatarConfig, { background = false, blink = fal
     }
   })
   paint(BASE_PADDED)
-  layersOf(c).forEach(paint)
-  // 얼굴까지 바꾸는 머리를 입었을 땐 눈 모양이 달라 깜빡이지 않는다
-  if (blink && !FULL_HEADS.has(c.hairItem ?? '')) for (const x of EYE_COLUMNS) for (const y of EYE_ROWS) if (y !== EYE_CLOSED_ROW) set(x, y, skin?.G ?? SKIN)
+  layersOf(c, blink).forEach(paint)
+  // 얼굴까지 바꾸는 머리는 위 layersOf에서 머리마다 따로 감긴다 (FULL_HEAD_BLINK)
+  if (blink && !FULL_HEADS.has(c.hairItem ?? ''))for (const x of EYE_COLUMNS) for (const y of EYE_ROWS) if (y !== EYE_CLOSED_ROW) set(x, y, skin?.G ?? SKIN)
   if (background) {
     const bg = hexToRgb(AVATAR_BG)
     for (let i = 0; i < AVATAR_W * AVATAR_H; i++) if (px[i * 4 + 3] === 0) set(i % AVATAR_W, Math.floor(i / AVATAR_W), bg)
