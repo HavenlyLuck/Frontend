@@ -384,6 +384,7 @@ a.nav-point-item:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   margin-bottom: 20px;
 }
 
@@ -399,6 +400,8 @@ a.nav-point-item:hover {
 }
 
 .see-all {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 13px;
   color: var(--text-tertiary);
   cursor: pointer;
@@ -1707,6 +1710,27 @@ a.product-card-home.is-soldout { cursor: pointer; }
 .more-section .section-header {
   margin-bottom: 24px;
 }
+/* 응모 목록 제목 옆 — 신규 상품 등록 요일 안내 */
+.eungmo-weekly {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.eungmo-weekly-logo {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
 .more-section .section-title {
   font-size: 20px;
 }
