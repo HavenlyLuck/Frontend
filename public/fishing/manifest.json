@@ -1,0 +1,38 @@
+{
+  "_comment": "구름 낚시 물고기 스프라이트 — 등급별 PNG는 프레임을 가로로 이어 붙인 한 장. 기준 칸 32×16(운룡만 크게), 화면에는 아트 1픽셀 = 정수 배율로 그린다. 그림을 바꾸면 frameWidth · frameHeight · frames · fps도 맞춰 주세요.",
+  "C": {
+    "src": "/fishing/C.png",
+    "frameWidth": 32,
+    "frameHeight": 16,
+    "frames": 4,
+    "fps": 6
+  },
+  "B": {
+    "src": "/fishing/B.png",
+    "frameWidth": 32,
+    "frameHeight": 16,
+    "frames": 4,
+    "fps": 6
+  },
+  "A": {
+    "src": "/fishing/A.png",
+    "frameWidth": 32,
+    "frameHeight": 16,
+    "frames": 4,
+    "fps": 9
+  },
+  "S": {
+    "src": "/fishing/S.png",
+    "frameWidth": 32,
+    "frameHeight": 16,
+    "frames": 4,
+    "fps": 9
+  },
+  "SS": {
+    "src": "/fishing/SS.png",
+    "frameWidth": 120,
+    "frameHeight": 60,
+    "frames": 4,
+    "fps": 7
+  }
+}

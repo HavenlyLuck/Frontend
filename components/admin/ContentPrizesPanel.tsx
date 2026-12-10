@@ -9,6 +9,7 @@ import {
   type ContentId, type ContentPrizeInput, type ContentPrizeKind, type ContentPrizesResponse,
 } from '@/lib/contentPrizes'
 import CatalogPicker from './CatalogPicker'
+import FishingPanel from './FishingPanel'
 
 /*
  * 상품 게시 > 컨텐츠 — 번개 피하기(1~7단계) · 아이디어 공모전(1~3등) 칸마다 상품을 고른다.
@@ -66,6 +67,7 @@ export default function ContentPrizesPanel({ token }: { token: string }) {
       {SECTIONS.map(s => (
         <ContentSection key={s.id} token={token} section={s} catalog={catalog} />
       ))}
+      <FishingPanel token={token} catalog={catalog} />
     </div>
   )
 }

@@ -21,3 +21,8 @@ export const HERO_PINNED_RAFFLE_IDS: number[] = [
 export const HERO_RAFFLE_IMAGES: Record<number, string> = {
   7: '/images/banner/reze-hero.jpg', // 레제 — 얼굴이 크게 보이는 정사각형 사진
 }
+
+// 구름 낚시: 준비 중. 컨텐츠 카드가 "준비 중"(클릭 불가)이고, /contents/fishing 주소로 들어와도 준비 중 안내만 보여준다.
+// 백엔드 배포(alembic upgrade head) + 관리자 상품 게시 > 컨텐츠 > 구름 낚시 등록을 마치고 true로 바꾼다.
+// (로컬에서 화면을 확인하려면 잠시 process.env.NODE_ENV === "development"로)
+export const FISHING_OPEN = false;

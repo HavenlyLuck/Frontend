@@ -5,6 +5,7 @@ import NavbarWrapper from '@/components/NavbarWrapper'
 import Footer from '@/components/Footer'
 import { AuthProvider } from '@/contexts/AuthContext'
 import RaffleAlertWatcher from '@/components/RaffleAlertWatcher'
+import FishingLegendBanner from '@/components/FishingLegendBanner'
 import SignupRequiredModal from '@/components/SignupRequiredModal'
 import MetaPixel from '@/components/MetaPixel'
 import ReferralCapture from '@/components/ReferralCapture'
@@ -87,6 +88,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
         <AuthProvider>
           <NavbarWrapper />
+          <FishingLegendBanner />
           {/* 내용이 늦게 채워져도 푸터가 화면 안으로 올라왔다 밀려나지 않게 최소 높이를 둔다 (.site-content) */}
           <div className="site-content">{children}</div>
           <Footer />
