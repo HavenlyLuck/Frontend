@@ -124,10 +124,8 @@ export default function ReviewPage() {
         .catch(() => setMarketingAgreed(null))
       setReviewable(null)
       getReviewableItems(session.token)
-        .then((all) => {
-          // 후기는 응모 당첨 상품 · 쿠지 상위상 · 일반 상점 상품만 — 쌀포인트 상점 상품은 여기서 뺀다.
-          // 쿠지 하위상은 목록에 등급 정보가 없어 서버(GET /reviews/reviewable)가 거른다
-          const items = all.filter(i => !(i.product_type === 'store' && i.pay_type === 'ssal'))
+        .then((items) => {
+          // 후기는 응모 당첨 상품 · 쿠지 상위상 · 상점 상품(카드 · 쌀포인트) — 걸러내기는 서버(GET /reviews/reviewable)가 한다
           setReviewable(items)
           setReviewForm(f => ({ ...f, storageItemId: items[0]?.storage_item_id ?? 0 }))
         })
@@ -179,8 +177,8 @@ export default function ReviewPage() {
     if (tab === '후기') {
       if (!reviewForm.storageItemId) return setFormError('후기를 쓸 상품을 골라주세요.')
       if (!reviewForm.title.trim() || !reviewForm.content.trim()) return setFormError('제목과 내용을 모두 입력해주세요.')
-      // 쌀 응모권은 사진 후기에만 준다 — 사진 없이 올리면 한 번 알려 준다
-      if (!reviewForm.imgFile && !confirm('사진 없이 올리면 쌀 응모권을 받을 수 없어요. 그래도 올릴까요?')) return
+      // 쌀 응모권은 사진 후기에만 준다 — 사진 없이 올리면 한 번 알려 준다 (보상이 없는 쌀포인트 상점 상품은 묻지 않음)
+      if (!reviewForm.imgFile && selectedRewardable && !confirm('사진 없이 올리면 쌀 응모권을 받을 수 없어요. 그래도 올릴까요?')) return
     } else if (!inquiryForm.title.trim() || !inquiryForm.content.trim()) {
       return setFormError('제목과 내용을 모두 입력해주세요.')
     }
@@ -238,6 +236,8 @@ export default function ReviewPage() {
   }
 
   const selectedItem = reviewable?.find(i => i.storage_item_id === reviewForm.storageItemId)
+  // 사진 후기 응모권 — 쌀포인트 상점 상품은 후기만 쓰고 보상은 없다 (서버 photo_reward_eligible과 같은 기준)
+  const selectedRewardable = !(selectedItem?.product_type === 'store' && selectedItem?.pay_type === 'ssal')
   const noReviewable = tab === '후기' && reviewable !== null && reviewable.length === 0
 
   return (
@@ -272,7 +272,7 @@ export default function ReviewPage() {
         {tab === '후기' && (
           <div className="review-reward-banner">
             <TicketIcon size={18} weight="fill" />
-            <span><b>사진 후기를 쓰면 쌀 응모권 1장!</b> 응모 당첨 · 쿠지 상위상 · 일반 상점 상품, 상품마다 1번 · 사진이 있어야 지급돼요</span>
+            <span><b>사진 후기를 쓰면 쌀 응모권 1장!</b> 응모 당첨 · 쿠지 상위상 · 카드 결제 상점 상품, 상품마다 1번 · 사진이 있어야 지급돼요</span>
           </div>
         )}
 
@@ -491,7 +491,11 @@ export default function ReviewPage() {
                 </div>
                 <div>
                   <div className="field-label">사진 (선택)</div>
-                  <p className="review-reward-hint"><TicketIcon size={13} weight="fill" /> 사진을 넣으면 쌀 응모권 1장을 드려요 (상품마다 1번)</p>
+                  {selectedRewardable ? (
+                    <p className="review-reward-hint"><TicketIcon size={13} weight="fill" /> 사진을 넣으면 쌀 응모권 1장을 드려요 (상품마다 1번)</p>
+                  ) : (
+                    <p className="review-reward-hint">쌀포인트로 산 상품은 사진 후기 응모권이 지급되지 않아요</p>
+                  )}
                   <label className="review-file-label">
                     <div className="review-file-btn">파일 선택</div>
                     <span className="review-file-status">{reviewForm.imgPreview ? '사진이 선택되었습니다' : '선택된 파일 없음'}</span>
