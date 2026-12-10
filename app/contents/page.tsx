@@ -2,21 +2,27 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CrownIcon, LightningIcon, SparkleIcon, TrophyIcon } from "@phosphor-icons/react";
+import { CrownIcon, FishSimpleIcon, LightningIcon, SparkleIcon, TrophyIcon } from "@phosphor-icons/react";
 import PixelAvatar from "@/components/PixelAvatar";
 import { getCurrentContest, type ContestSeason } from "@/lib/avatarContest";
 import { getIdeaContest, type IdeaContestCurrent } from "@/lib/ideaContest";
-import { AVATAR_CONTEST_OPEN, LIGHTNING_OPEN } from "@/lib/features";
+import { AVATAR_CONTEST_OPEN, FISHING_OPEN, LIGHTNING_OPEN } from "@/lib/features";
+import { getFishingConfig, type FishingConfig } from "@/lib/fishing";
 
 // 아바타로 즐기는 컨텐츠 모음 — 앞으로 생길 컨텐츠도 여기에 카드로 추가한다
 export default function ContentsPage() {
   const [contest, setContest] = useState<ContestSeason | null>(null);
   const [idea, setIdea] = useState<IdeaContestCurrent | null>(null);
+  const [fishing, setFishing] = useState<FishingConfig | null>(null);
 
   useEffect(() => {
     getIdeaContest()
       .then(setIdea)
       .catch(() => {});
+    if (FISHING_OPEN)
+      getFishingConfig()
+        .then(setFishing)
+        .catch(() => {});
     if (AVATAR_CONTEST_OPEN)
       getCurrentContest()
         .then(setContest)
@@ -92,6 +98,46 @@ export default function ContentsPage() {
             )}
           </div>
         </Link>
+
+        {FISHING_OPEN ? (
+          <Link href="/contents/fishing" className="contents-card is-live">
+            <div className="contents-card-art">
+              {/* 운룡 스프라이트 첫 프레임 (120×60, 정수 1배 — public/fishing/manifest.json) */}
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 120, height: 60, display: "inline-block", imageRendering: "pixelated",
+                  backgroundImage: "url(/fishing/SS.png)", backgroundSize: "480px 60px", backgroundRepeat: "no-repeat",
+                }}
+              />
+            </div>
+            <div className="contents-card-body">
+              <span className={`contents-badge${fishing?.open === false ? "" : " is-live"}`}>
+                {fishing?.open === false ? "상품 준비 중" : "상시 진행"}
+              </span>
+              <div className="contents-card-title">구름 낚시</div>
+              <div className="contents-card-desc">
+                폭풍 구름 바다에 낚싯대를 던져 구름 물고기를 낚아 보세요. 한 번에 1,000P예요.
+              </div>
+              {fishing?.ss_remaining != null && fishing.ss_remaining > 0 && (
+                <div className="contents-card-meta">운룡이 아직 구름 속에 있어요</div>
+              )}
+            </div>
+          </Link>
+        ) : (
+          <div className="contents-card is-soon" aria-disabled="true">
+            <div className="contents-card-art">
+              <FishSimpleIcon size={56} weight="fill" color="var(--gold)" />
+            </div>
+            <div className="contents-card-body">
+              <span className="contents-badge">준비 중</span>
+              <div className="contents-card-title">구름 낚시</div>
+              <div className="contents-card-desc">
+                폭풍 구름 바다에서 구름 물고기를 낚는 컨텐츠를 준비하고 있어요.
+              </div>
+            </div>
+          </div>
+        )}
 
         {AVATAR_CONTEST_OPEN ? (
           <Link

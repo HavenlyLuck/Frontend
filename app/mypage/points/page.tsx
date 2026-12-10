@@ -26,6 +26,8 @@ const REASON_LABEL: Record<PointTransactionReason, string> = {
   lightning_entry: '번개 피하기 참가',
   lightning_prize: '번개 피하기 상품',
   idea_contest_prize: '아이디어 공모전 상품',
+  fishing_entry: '구름 낚시',
+  fishing_prize: '구름 낚시 보상',
 }
 
 type Filter = 'all' | 'earn' | 'spend'

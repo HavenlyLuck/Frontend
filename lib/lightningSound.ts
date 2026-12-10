@@ -80,10 +80,13 @@ export function setMuted(m: boolean) {
 }
 
 // 빗소리 · 바람 — 게임 화면에 들어와 처음 버튼을 누를 때 켠다 (여러 번 불러도 한 번만)
-export function startAmbience() {
+export type AmbienceLayer = { kind: 'white' | 'brown'; type: BiquadFilterType; freq: number; q: number; gain: number }
+
+// 배경 소리 — 기본은 빗소리(번개 피하기). 구름 낚시는 저녁 바람 층을 넘긴다 (lib/fishingSound.ts)
+export function startAmbience(custom?: AmbienceLayer[]) {
   const c = ac()
   if (!c || !ambienceGain || ambienceSources.length) return
-  const layers: { kind: 'white' | 'brown'; type: BiquadFilterType; freq: number; q: number; gain: number }[] = [
+  const layers: AmbienceLayer[] = custom ?? [
     { kind: 'white', type: 'bandpass', freq: 2600, q: 0.5, gain: 0.32 },   // 빗소리
     { kind: 'white', type: 'highpass', freq: 6500, q: 0.7, gain: 0.10 },   // 바닥에 튀는 자글자글
     { kind: 'brown', type: 'lowpass', freq: 260, q: 0.7, gain: 0.55 },     // 바람 · 먼 우르릉
@@ -120,7 +123,7 @@ export function setTensionAudio(t: number) {
   ambienceFilter.frequency.setTargetAtTime(12000 * Math.pow(600 / 12000, t), now, tau)
 }
 
-function tone(type: OscillatorType, freq: number, start: number, dur: number, gain: number, endFreq?: number) {
+export function tone(type: OscillatorType, freq: number, start: number, dur: number, gain: number, endFreq?: number) {
   const c = ac()
   if (!c || !sfxGain) return
   const t = c.currentTime + start
@@ -137,7 +140,7 @@ function tone(type: OscillatorType, freq: number, start: number, dur: number, ga
   osc.stop(t + dur + 0.02)
 }
 
-function burst(kind: 'white' | 'brown', type: BiquadFilterType, freq: number, endFreq: number, start: number, dur: number, peak: number) {
+export function burst(kind: 'white' | 'brown', type: BiquadFilterType, freq: number, endFreq: number, start: number, dur: number, peak: number) {
   const c = ac()
   if (!c || !sfxGain) return
   const t = c.currentTime + start

@@ -17,7 +17,9 @@ export type PayResult =
 // 카드 결제 → 서버 확인까지. 금액은 서버가 정하고, 서버가 포트원에 결제를 직접 확인한 뒤 지급한다.
 // PC는 결제 팝업이 끝나면 여기서 결과를 돌려준다.
 // 모바일은 결제창이 페이지를 이동시켰다가 /payment/complete 로 돌아오고, 그 페이지가 마무리한다.
-export async function payWithCard(token: string, order: PaymentOrder): Promise<PayResult> {
+// returnTo: 모바일 결제창이 끝나고 /payment/complete 대신 바로 돌아올 우리 사이트 경로 (구름 낚시처럼 돌아와서 연출을 이어 갈 때).
+// 포트원이 그 주소 뒤에 ?paymentId=...&code=...&message=... 를 붙여 준다
+export async function payWithCard(token: string, order: PaymentOrder, opts: { returnTo?: string } = {}): Promise<PayResult> {
   if (!STORE_ID || !CHANNEL_KEY) {
     throw new PaymentWindowError('결제 설정이 되어있지 않습니다. 관리자에게 문의해주세요.')
   }
@@ -47,7 +49,9 @@ export async function payWithCard(token: string, order: PaymentOrder): Promise<P
           email: prepared.customer.email,
         }
       : undefined,
-    redirectUrl: `${window.location.origin}/payment/complete?next=${encodeURIComponent(back)}`,
+    redirectUrl: opts.returnTo
+      ? `${window.location.origin}${opts.returnTo}`
+      : `${window.location.origin}/payment/complete?next=${encodeURIComponent(back)}`,
   }).catch((e: unknown) => {
     throw new PaymentWindowError(e instanceof Error && e.message ? `결제창을 열지 못했어요: ${e.message}` : '결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.')
   })

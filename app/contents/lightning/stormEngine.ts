@@ -17,6 +17,7 @@ import { AVATAR_FEET_ROW, AVATAR_H, AVATAR_TOP_PAD, AVATAR_W } from '@/lib/avata
 import { drawAura, type AuraAnchor, type AuraId } from '@/lib/avatar/auras'
 import { drawBack, type BackId } from '@/lib/avatar/backs'
 import { ROOM, ROOM_FLOOR_Y } from '@/lib/avatar/rooms'
+import { LEADER_S, displace, pulseValue } from '@/lib/stormFx'
 
 /*
  * 오라 · 등 장식 — 캐릭터 방(components/AvatarRoom)과 같은 함수 · 같은 칸 좌표로 그린다.
@@ -57,39 +58,8 @@ interface Bolt {
 }
 interface FarBolt { pts: Float32Array | null; x: number; age: number; pulses: { t: number; a: number }[] }
 
-const LEADER_S = 0.09   // 리더가 구름에서 땅까지 뻗는 시간 — 그 뒤 큰 섬광
-const DECAY_S = 0.085   // 섬광 하나가 사그라드는 시간 상수
-
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
-
-// 직선을 반씩 나누며 수직으로 흔든다 → [x0,y0,x1,y1,...]
-function displace(x0: number, y0: number, x1: number, y1: number, disp: number, iters: number, rough = 0.56): Float32Array {
-  let pts = [x0, y0, x1, y1]
-  let d = disp
-  for (let k = 0; k < iters; k++) {
-    const next: number[] = []
-    for (let i = 0; i < pts.length - 2; i += 2) {
-      const ax = pts[i], ay = pts[i + 1], bx = pts[i + 2], by = pts[i + 3]
-      const mx = (ax + bx) / 2, my = (ay + by) / 2
-      const dx = bx - ax, dy = by - ay
-      const len = Math.hypot(dx, dy) || 1
-      const off = (Math.random() - 0.5) * d
-      next.push(ax, ay, mx + (-dy / len) * off, my + (dx / len) * off)
-    }
-    next.push(pts[pts.length - 2], pts[pts.length - 1])
-    pts = next
-    d *= rough
-  }
-  return new Float32Array(pts)
-}
-
-// 섬광 세기 — 펄스마다 exp 감쇠를 더한다
-function pulseValue(pulses: { t: number; a: number }[], age: number): number {
-  let v = 0
-  for (const p of pulses) if (age >= p.t) v += p.a * Math.exp(-(age - p.t) / DECAY_S)
-  return v
-}
 
 export interface StormOptions {
   reducedMotion?: boolean

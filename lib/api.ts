@@ -218,7 +218,7 @@ export interface PointsResponse {
 
 // 쌀포인트 거래 내역 — 최신순. amount는 지급 +, 차감 -
 // store_discount: 상점 카드 결제 할인에 사용, store_discount_refund: 그 구매를 취소해 돌려받음, kuji_prize: 쿠지 쌀포인트 상 당첨, storage_convert: (쓰지 않음 — 보관 기한 전환은 쌀 응모권으로 준다), attendance: 출석체크
-export type PointTransactionReason = 'store_purchase' | 'admin_grant' | 'raffle_consolation' | 'avatar_purchase' | 'store_discount' | 'store_discount_refund' | 'withdrawal' | 'kuji_prize' | 'storage_convert' | 'attendance' | 'lightning_entry' | 'lightning_prize' | 'idea_contest_prize'
+export type PointTransactionReason = 'store_purchase' | 'admin_grant' | 'raffle_consolation' | 'avatar_purchase' | 'store_discount' | 'store_discount_refund' | 'withdrawal' | 'kuji_prize' | 'storage_convert' | 'attendance' | 'lightning_entry' | 'lightning_prize' | 'idea_contest_prize' | 'fishing_entry' | 'fishing_prize'
 
 export interface PointTransactionResponse {
   transaction_id: number
@@ -444,7 +444,7 @@ export function getMyRaffleEntriesForProduct(token: string, raffleProductId: num
 // 마이페이지 구매 내역 1건 — 카드 결제 1건 (응모권 · 쿠지 · 결제 상점)
 // status: paid(결제 완료) / refunded(환불됨 — 응모 취소·구매 취소 등). 부분 취소 후엔 quantity·amount가 남은 만큼
 // store_funding: 상점 상품의 응모 전환 모금 응모권
-export type PaymentOrderType = 'raffle_entry' | 'kuji_draw' | 'store_purchase' | 'store_funding' | 'shipping_fee'
+export type PaymentOrderType = 'raffle_entry' | 'kuji_draw' | 'store_purchase' | 'store_funding' | 'shipping_fee' | 'fishing_cast'
 
 export interface MyPaymentResponse {
   payment_id: string
@@ -654,7 +654,7 @@ export function purchaseStoreProduct(token: string, storeProductId: number, quan
 
 export interface StorageItemResponse {
   storage_item_id: number
-  source: 'raffle' | 'store' | 'kuji' | 'lightning' | 'idea_contest'
+  source: 'raffle' | 'store' | 'kuji' | 'lightning' | 'idea_contest' | 'fishing'
   raffle_product_id: number | null
   store_product_id: number | null
   kuji_set_id: number | null
@@ -1370,6 +1370,7 @@ export type PaymentOrder =
   | { order_type: 'store_purchase'; target_id: number; quantity: number; point_use?: number }
   | { order_type: 'store_funding'; target_id: number; quantity: number }  // target_id = 상점 상품
   | { order_type: 'shipping_fee'; target_id: number; storage_item_ids: number[] }  // target_id = 배송지
+  | { order_type: 'fishing_cast'; target_id: 0; quantity: 1 }  // 구름 낚시 1회 (lib/fishing.ts)
 
 export interface PaymentPrepareResponse {
   // 없으면 결제창을 열지 않는다 — 쿠지에서 고른 제비가 이미 나간 경우
@@ -1395,6 +1396,7 @@ export interface PaymentCompleteResponse {
   kuji_draw: KujiDrawResponse | null
   store_purchase: StorePurchaseResponse | null
   shipping?: StorageItemResponse[] | null  // 배송비 — 배송 신청된 보관함 상품들
+  fishing_cast?: import('./fishing').FishingCastResult | null  // 구름 낚시 — 서버가 정한 등급 · 보상
 }
 
 export function preparePayment(token: string, order: PaymentOrder) {

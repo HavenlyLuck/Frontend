@@ -10,8 +10,9 @@ import { isOfficialRaffle, parseServerTime } from "@/lib/raffle";
 import OfficialBadge from "./OfficialBadge";
 import CardImage from "./CardImage";
 import { maskNickname } from "@/lib/mask";
+import { getFishingLegends } from "@/lib/fishing";
 import LogoMark from "./LogoMark";
-import { HERO_RAFFLE_IMAGES } from "@/lib/features";
+import { FISHING_OPEN, HERO_RAFFLE_IMAGES } from "@/lib/features";
 
 // 오픈 기념 배너의 픽셀 말풍선 글씨 — 갈무리11 Bold (OFL 무료 폰트, app/fonts/Galmuri-OFL.md)
 const pixelFont = localFont({
@@ -386,11 +387,12 @@ const TICKER_KEEP_MS = 2 * 24 * 60 * 60 * 1000;
 // 띠 한 칸 — 응모·쿠지를 같은 모양으로 맞춘 것
 interface TickerWin {
   key: string;
-  kind: "응모" | "쿠지";
+  kind: "응모" | "쿠지" | "낚시";
   who: string;
   what: string;
   at: number;
   lastOne?: boolean;
+  verb?: string;   // 기본 "당첨" — 구름 낚시는 "낚음"
 }
 
 const kujiGradeLabel = (w: KujiRecentWin) =>
@@ -446,9 +448,23 @@ export function WinnerTicker() {
         })),
       )
       .catch(() => [] as TickerWin[]);
-    Promise.all([raffle, kuji]).then(([a, b]) =>
+    // 구름 낚시 — 운룡(SS) · 황금 번개어(S)를 낚은 사람
+    const fishing = (FISHING_OPEN ? getFishingLegends(TICKER_MAX) : Promise.resolve([]))
+      .then((list) =>
+        list.map<TickerWin>((w) => ({
+          key: `f${w.cast_id}`,
+          kind: "낚시",
+          who: w.nickname ? `${maskNickname(w.nickname)}님` : "누군가",
+          what: `${w.fish_name} (${w.reward_name})`,
+          at: parseServerTime(w.created_at),
+          lastOne: w.tier === "SS",
+          verb: "낚음",
+        })),
+      )
+      .catch(() => [] as TickerWin[]);
+    Promise.all([raffle, kuji, fishing]).then(([a, b, c]) =>
       setWins(
-        [...a, ...b]
+        [...a, ...b, ...c]
           .filter((w) => Date.now() - w.at < TICKER_KEEP_MS)
           .sort((x, y) => y.at - x.at)
           .slice(0, TICKER_MAX),
@@ -466,7 +482,7 @@ export function WinnerTicker() {
           <span className="kind">[{p.kind}]</span>
           <span className="who">{p.who}</span>
           <span className="what">{p.what}</span>
-          <b>당첨</b>
+          <b>{p.verb ?? "당첨"}</b>
           <span className="when">{timeAgo(p.at)}</span>
         </span>
       ))}
