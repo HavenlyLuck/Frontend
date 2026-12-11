@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { TicketIcon } from '@phosphor-icons/react'
+import { LightningIcon, TicketIcon } from '@phosphor-icons/react'
 import type { RaffleProductResponse } from '@/lib/api'
 import CardImage from '@/components/CardImage'
-import { formatRaffleCountdown, isOfficialRaffle, isSoldOutRaffle, rafflePercent } from '@/lib/raffle'
+import { formatRaffleCountdown, isDrawnRaffle, isOfficialRaffle, isSoldOutRaffle, rafflePercent } from '@/lib/raffle'
 import OfficialBadge from '@/components/OfficialBadge'
 import EmojiIcon from '@/components/EmojiIcon'
 
@@ -19,6 +19,7 @@ export default function RaffleCard({ product: p, secondsLeft }: { product: Raffl
         {soldOut
           ? <div className="card-soldout-stamp"><span>SOLD OUT</span></div>
           : <div className="card-time-badge"><EmojiIcon name="timer" /> {formatRaffleCountdown(secondsLeft)}</div>}
+        {isDrawnRaffle(p) && <div className="card-draw-hint"><LightningIcon size={15} weight="fill" /> 추첨 결과 확인하기</div>}
       </div>
       <div className="card-body">
         <div className="card-raffle-badge"><TicketIcon size={11} weight="fill" /> {p.status === 'completed' ? '추첨 완료' : soldOut ? '추첨 대기' : '응모 진행 중'}</div>

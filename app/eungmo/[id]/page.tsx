@@ -10,6 +10,7 @@ import {
   ConfettiIcon,
   FlameIcon,
   HeartIcon,
+  LightningIcon,
   TicketIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
@@ -36,6 +37,7 @@ import EmojiIcon from '@/components/EmojiIcon'
 import { maskNickname } from "@/lib/mask";
 import { formatRaffleCountdown, isOfficialRaffle } from "@/lib/raffle";
 import OfficialBadge from "@/components/OfficialBadge";
+import RaffleDrawReplay from "@/components/RaffleDrawReplay";
 
 
 export default function RaffleProductPage({
@@ -67,6 +69,8 @@ export default function RaffleProductPage({
   const [freeTicketCount, setFreeTicketCount] = useState(0);
   // 카드는 결제됐지만 쌀 응모권 사용이 실패했을 때 완료 카드에 함께 보여줄 안내
   const [partialNote, setPartialNote] = useState<string | null>(null);
+  // 추첨이 끝난 상품 — "추첨 결과 확인하기"로 번개 추첨 연출을 다시 본다
+  const [drawOpen, setDrawOpen] = useState(false);
 
   useEffect(() => {
     getRaffleProducts()
@@ -173,6 +177,12 @@ export default function RaffleProductPage({
   // 마감 시간이 지났거나 백엔드가 닫힌 응모로 보는 경우 — 매진이 아니어도 구매를 막는다
   // (안 막으면 모달까지 열고 눌러봐야 "마감된 응모입니다"로 거절당함)
   const expired = remaining <= 0 || !product.is_open;
+  // 추첨이 끝났으면 응모 버튼 자리에 "추첨 결과 확인하기", 매진 후 추첨 전(1분)이면 "추첨 대기 중"
+  const drawn = product.status === "completed" && product.winner_entry_number != null;
+  const drawPending = !drawn && soldOut && product.status !== "cancelled";
+  const ctaLabel = drawn ? "추첨 결과 확인하기" : drawPending ? "추첨 대기 중" : soldOut ? "매진" : expired ? "마감" : "응모하기";
+  const ctaClick = () => (drawn ? setDrawOpen(true) : openModal());
+  const ctaDisabled = drawn ? false : soldOut || expired;
   const soldPct =
     product.total_slots > 0
       ? Math.min(100, Math.round((soldCount / product.total_slots) * 100))
@@ -493,19 +503,19 @@ export default function RaffleProductPage({
             <div className="cta-row" id="main-cta">
               <button
                 className="btn-raffle"
-                onClick={openModal}
-                disabled={soldOut || expired}
+                onClick={ctaClick}
+                disabled={ctaDisabled}
               >
-                <TicketIcon size={17} weight="fill" />{" "}
-                {soldOut ? "매진" : expired ? "마감" : "응모하기"}
+                {drawn ? <LightningIcon size={17} weight="fill" /> : <TicketIcon size={17} weight="fill" />}{" "}
+                {ctaLabel}
               </button>
             </div>
             <MobileBuyBar
               watchId="main-cta"
               price={<>{product.ticket_price.toLocaleString()}원 <small>/ 1장</small></>}
-              label={<><TicketIcon size={17} weight="fill" /> {soldOut ? "매진" : expired ? "마감" : "응모하기"}</>}
-              onClick={openModal}
-              disabled={soldOut || expired}
+              label={<>{drawn ? <LightningIcon size={17} weight="fill" /> : <TicketIcon size={17} weight="fill" />} {ctaLabel}</>}
+              onClick={ctaClick}
+              disabled={ctaDisabled}
             />
 
             <RefundNotice kind="raffle" />
@@ -687,6 +697,8 @@ export default function RaffleProductPage({
         )}
       </div>
 
+
+      {drawOpen && drawn && <RaffleDrawReplay product={product} onClose={() => setDrawOpen(false)} />}
     </div>
   );
 }

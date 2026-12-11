@@ -8,9 +8,9 @@ const cache = new Map<number, Promise<RaffleCastMember[]>>()
 export function prefetchDrawCast(raffleProductId: number): Promise<RaffleCastMember[]> {
   const cached = cache.get(raffleProductId)
   if (cached) return cached
+  // 로그인 안 했으면 토큰 없이 — 추첨이 끝난 상품은 누구나 받을 수 있다 (추첨 전이면 서버가 거절)
   const promise = getValidSession().then(async (session) => {
-    if (!session) throw new Error('로그인이 필요합니다')
-    const res = await getRaffleDrawCast(session.token, raffleProductId)
+    const res = await getRaffleDrawCast(session?.token ?? null, raffleProductId)
     return res.cast
   })
   // 실패하면 다음에 다시 시도할 수 있도록 캐시에서 뺀다

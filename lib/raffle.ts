@@ -12,6 +12,11 @@ export function parseServerTime(iso: string): number {
 // 매진(추첨 끝난) 카드를 목록에 블러로 남겨두는 기간
 export const SOLD_OUT_VISIBLE_MS = 24 * 60 * 60 * 1000;
 
+// 추첨까지 끝난 응모 — 카드에 "추첨 결과 확인하기" 안내, 상세에서 번개 추첨 연출을 다시 볼 수 있다
+export function isDrawnRaffle(p: RaffleProductResponse): boolean {
+  return p.status === "completed" && p.winner_entry_number != null;
+}
+
 export function isSoldOutRaffle(p: RaffleProductResponse): boolean {
   return p.status === "completed" || p.remaining_slots <= 0;
 }

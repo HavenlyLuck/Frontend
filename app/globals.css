@@ -1024,6 +1024,29 @@ a.product-card-home.is-soldout { cursor: pointer; }
   transform: rotate(-6deg);
 }
 
+/* 추첨이 끝난 응모 카드 — SOLD OUT 도장 오른쪽 아래에 빨간 "추첨 결과 확인하기" (누르면 상세에서 번개 추첨 연출) */
+.card-draw-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 99px;
+  background: rgba(12, 13, 17, 0.78);
+  border: 1.5px solid rgba(242, 80, 101, 0.8);
+  color: #ff5a6e;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+a.product-card-home.is-soldout:hover .card-draw-hint { background: rgba(242, 80, 101, 0.18); }
+@media (max-width: 520px) {
+  .card-draw-hint { right: 8px; bottom: 10px; gap: 4px; padding: 6px 10px; font-size: 13px; }
+}
+
 /* 상품 사진은 정사각/세로가 대부분이라 1:1 칸에 contain으로 전체를 보여주고,
    남는 여백은 같은 사진을 흐리게 깐 배경(card-img-backdrop)으로 채운다 — components/CardImage */
 .card-img {
