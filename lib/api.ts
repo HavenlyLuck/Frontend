@@ -64,6 +64,7 @@ export interface SignupPayload {
   password: string
   identity_verification_id: string  // 포트원 본인인증 ID — 이름·전화번호는 서버가 포트원에서 직접 가져온다
   referral_code?: string | null  // 추천인 코드 (선택)
+  event_code?: string | null     // 이벤트 코드 (선택) — 맞으면 쌀 응모권 1장
   // 만 19세 미만이면 필수 — 보호자(법정대리인) 본인인증 ID와 보호자 동의
   guardian_identity_verification_id?: string | null
   guardian_consent?: boolean
@@ -80,6 +81,8 @@ export interface SignupResponse {
   email: string
   // 오픈 이벤트로 쌀 응모권 1장을 보관함에 넣었는지 — true면 가입 축하 팝업을 띄운다
   signup_event_ticket?: boolean
+  // 이벤트 코드(인플루언서 홍보)로 쌀 응모권 1장을 넣었는지
+  event_code_ticket?: boolean
 }
 
 export interface LoginPayload {
@@ -376,6 +379,8 @@ export interface RaffleProductResponse {
   winner_user_id: number | null
   // 당첨자 닉네임 — 화면에서는 일부를 가려(maskNickname) 보여준다. 탈퇴한 당첨자면 비어 있어 응모 번호로 표시
   winner_nickname?: string | null
+  // 당첨자가 당첨결과를 확인한 시각(UTC) — 없으면 아직 안 봄. 홈 당첨 소식 띠는 이 뒤에만 띄운다
+  winner_checked_at?: string | null
   remaining_seconds: number
   is_open: boolean
   remaining_slots: number
@@ -416,9 +421,10 @@ export interface RaffleDrawCastResponse {
   cast: RaffleCastMember[]
 }
 
-export function getRaffleDrawCast(token: string, raffleProductId: number) {
+// 추첨이 끝난 상품은 로그인 없이(token null)도 받을 수 있다 — 추첨 전에는 응모한 사람만
+export function getRaffleDrawCast(token: string | null, raffleProductId: number) {
   return request<RaffleDrawCastResponse>(`/raffles/${raffleProductId}/draw-cast`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
   })
 }
 
@@ -1465,7 +1471,7 @@ export function registerReferral(token: string, referralCode: string) {
 // storage_convert: 보관 기한 전환, review_photo: 사진 후기 보상, attendance: 출석체크 10일 연속
 export interface FreeTicketResponse {
   free_ticket_id: number
-  kind: 'first_purchase' | 'referral' | 'signup_event' | 'store_purchase' | 'idea_contest' | 'storage_convert' | 'review_photo' | 'attendance' | 'lightning'
+  kind: 'first_purchase' | 'referral' | 'signup_event' | 'store_purchase' | 'idea_contest' | 'storage_convert' | 'review_photo' | 'attendance' | 'lightning' | 'fishing' | 'event_code'
   related_nickname: string | null
   created_at: string
 }

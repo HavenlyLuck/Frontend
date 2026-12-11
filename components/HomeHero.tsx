@@ -381,7 +381,7 @@ function timeAgo(ms: number): string {
 }
 
 const TICKER_MAX = 10;
-// 당첨 소식은 추첨 뒤 2일 동안만 띄운다 (지나면 내려간다)
+// 당첨 소식은 띠에 올라간 뒤 2일 동안만 띄운다 (응모는 당첨자 확인 시각 · 쿠지는 뽑은 시각부터)
 const TICKER_KEEP_MS = 2 * 24 * 60 * 60 * 1000;
 
 // 띠 한 칸 — 응모·쿠지를 같은 모양으로 맞춘 것
@@ -393,7 +393,11 @@ interface TickerWin {
   at: number;
   lastOne?: boolean;
   verb?: string;   // 기본 "당첨" — 구름 낚시는 "낚음"
+  listedAt?: number;   // 띠에 올라간 시각 — 노출 기간(TICKER_KEEP_MS)과 정렬 기준. 없으면 at
 }
+
+// 응모 당첨은 당첨자가 결과(번개 추첨 연출)를 확인한 뒤에만 띠에 올린다 — 본인보다 남이 먼저 알지 않게.
+// 확인하지 않으면 띄우지 않는다. 노출 기간은 확인한 시각부터 센다
 
 const kujiGradeLabel = (w: KujiRecentWin) =>
   w.is_last_one ? "라스트원상" : w.grade.endsWith("상") ? w.grade : `${w.grade}상`;
@@ -425,13 +429,14 @@ export function WinnerTicker() {
     const raffle = getRaffleProducts("completed")
       .then((list) =>
         list
-          .filter((p) => p.winner_entry_number != null && p.drawn_at)
+          .filter((p) => p.winner_entry_number != null && p.drawn_at && p.winner_checked_at)
           .map<TickerWin>((p) => ({
             key: `r${p.raffle_product_id}`,
             kind: "응모",
             who: p.winner_nickname ? `${maskNickname(p.winner_nickname)}님` : `${p.winner_entry_number}번 응모자`,
             what: p.product_name,
             at: parseServerTime(p.drawn_at!),
+            listedAt: parseServerTime(p.winner_checked_at!),
           })),
       )
       .catch(() => [] as TickerWin[]);
@@ -465,8 +470,8 @@ export function WinnerTicker() {
     Promise.all([raffle, kuji, fishing]).then(([a, b, c]) =>
       setWins(
         [...a, ...b, ...c]
-          .filter((w) => Date.now() - w.at < TICKER_KEEP_MS)
-          .sort((x, y) => y.at - x.at)
+          .filter((w) => Date.now() - (w.listedAt ?? w.at) < TICKER_KEEP_MS)
+          .sort((x, y) => (y.listedAt ?? y.at) - (x.listedAt ?? x.at))
           .slice(0, TICKER_MAX),
       ),
     );

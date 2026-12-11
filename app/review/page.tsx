@@ -20,6 +20,7 @@ import {
 import { ApiError, getMyProfile, setReviewMarketingConsent } from '@/lib/api'
 import { getValidSession, loginPath } from '@/lib/auth'
 import { formatKstDate } from '@/lib/date'
+import { shrinkPhoto } from '@/lib/image'
 import {
   createInquiry, createReview, deleteInquiry, deleteReview, getInquiries, getReviewableItems, getReviews, updateInquiry,
   productBadge,
@@ -100,9 +101,10 @@ export default function ReviewPage() {
     })
   }, [])
 
-  function handleImgChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+  async function handleImgChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0]
+    if (!picked) return
+    const file = await shrinkPhoto(picked)   // 휴대폰 원본 사진은 너무 커서 업로드가 거절될 수 있다
     const reader = new FileReader()
     reader.onload = ev => setReviewForm(f => ({ ...f, imgPreview: ev.target?.result as string, imgFile: file }))
     reader.readAsDataURL(file)

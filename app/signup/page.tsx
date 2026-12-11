@@ -51,7 +51,9 @@ export default function SignupPage() {
   // 오픈 이벤트 쌀 응모권을 받았으면 축하 팝업을 띄우고, 확인을 누르면 이 주소(로그인)로 간다
   const [welcomeNext, setWelcomeNext] = useState<string | null>(null)
   useBodyScrollLock(welcomeNext !== null)
-  const [form, setForm] = useState({ nickname: '', userId: '', password: '', confirm: '', email: '', referral: '' })
+  const [form, setForm] = useState({ nickname: '', userId: '', password: '', confirm: '', email: '', referral: '', eventCode: '' })
+  // 가입 선물 안내 — 오픈 이벤트 · 이벤트 코드로 받은 쌀 응모권
+  const [welcomeGift, setWelcomeGift] = useState({ openEvent: false, eventCode: false })
 
   const [rawChecks, setChecks] = useState<{ nickname: CheckState; userId: CheckState; email: CheckState }>({
     nickname: 'idle', userId: 'idle', email: 'idle',
@@ -104,6 +106,9 @@ export default function SignupPage() {
     // 추천 링크(/signup?ref=코드)나 친구 초대 링크(상품 페이지?ref=코드)로 들어왔으면 추천인 코드를 미리 채워 둔다
     const ref = new URLSearchParams(window.location.search).get('ref') ?? storedReferralCode()
     if (ref) setForm(prev => ({ ...prev, referral: ref.toUpperCase() }))
+    // 인플루언서 홍보 링크(/signup?event=코드)로 들어왔으면 이벤트 코드를 미리 채워 둔다
+    const eventCode = new URLSearchParams(window.location.search).get('event')
+    if (eventCode) setForm(prev => ({ ...prev, eventCode: eventCode.replace(/[^A-Za-z0-9]/g, '').slice(0, 12).toUpperCase() }))
 
     // 모바일 본인인증 후 돌아온 경우: 보관해 둔 입력값을 복원하고 결과를 처리한다
     const result = readIdentityVerificationRedirect(window.location.search)
@@ -136,7 +141,7 @@ export default function SignupPage() {
     const { name } = e.target
     // 닉네임 외에는 영어만 받는다: 아이디·추천인 코드는 영문+숫자, 비밀번호·이메일은 공백 없는 영문 키보드 문자
     const value =
-      name === 'userId' || name === 'referral' ? e.target.value.replace(/[^A-Za-z0-9]/g, '')
+      name === 'userId' || name === 'referral' || name === 'eventCode' ? e.target.value.replace(/[^A-Za-z0-9]/g, '')
       : name === 'password' || name === 'confirm' || name === 'email' ? e.target.value.replace(/[^\x21-\x7E]/g, '')
       : e.target.value
     setForm(prev => ({ ...prev, [name]: value }))
@@ -169,7 +174,7 @@ export default function SignupPage() {
       sessionStorage.setItem(SIGNUP_DRAFT_KEY, JSON.stringify({
         savedAt: Date.now(),
         form: {
-          nickname: form.nickname, userId: form.userId, email: form.email, referral: form.referral,
+          nickname: form.nickname, userId: form.userId, email: form.email, referral: form.referral, eventCode: form.eventCode,
           password: form.password, confirm: form.confirm,
         },
         checks: rawChecks,
@@ -289,6 +294,7 @@ export default function SignupPage() {
         password: form.password,
         identity_verification_id: identity.id,
         referral_code: form.referral.trim() || null,
+        event_code: form.eventCode.trim() || null,
         guardian_identity_verification_id: identity.guardianRequired ? guardian?.id ?? null : null,
         guardian_consent: identity.guardianRequired && guardianConsent,
         // 동의 기록 — 서버가 동의 여부와 동의 일시를 저장한다
@@ -304,7 +310,8 @@ export default function SignupPage() {
         sessionStorage.removeItem(SIGNUP_NEXT_KEY)
       } catch {}
       const afterSignup = next ? loginPath(next) : '/login'
-      if (created.signup_event_ticket) {
+      if (created.signup_event_ticket || created.event_code_ticket) {
+        setWelcomeGift({ openEvent: !!created.signup_event_ticket, eventCode: !!created.event_code_ticket })
         setWelcomeNext(afterSignup)
         return
       }
@@ -526,7 +533,23 @@ export default function SignupPage() {
                 maxLength={12}
                 style={{ textTransform: 'uppercase' }}
               />
-              <p className="field-hint">추천인 코드를 넣고 첫 응모권을 사면, 나와 추천인 모두 쌀 응모권 1장을 받아요.</p>
+              <p className="field-hint">첫 응모권 구매 시, 나와 추천인 모두 쌀 응모권 1장 지급</p>
+            </div>
+
+            {/* 이벤트 코드 (선택) — 인플루언서 홍보 코드. 맞으면 가입하자마자 쌀 응모권 1장 */}
+            <div className="field">
+              <input
+                id="signup-event-code"
+                name="eventCode"
+                type="text"
+                placeholder="이벤트 코드 (선택)"
+                value={form.eventCode}
+                onChange={handleChange}
+                className="field-input"
+                autoComplete="off"
+                maxLength={12}
+                style={{ textTransform: 'uppercase' }}
+              />
             </div>
 
             {/* 가입 동의 */}
@@ -582,7 +605,7 @@ export default function SignupPage() {
         </div>
       </div>
 
-      {/* 오픈 이벤트 가입 축하 — 쌀 응모권 1장 지급 안내. 확인을 눌러야만 로그인으로 넘어간다 */}
+      {/* 가입 축하 — 오픈 이벤트 · 이벤트 코드로 받은 쌀 응모권 안내. 확인을 눌러야만 로그인으로 넘어간다 */}
       <div className={`modal-overlay ${welcomeNext ? 'open' : ''}`}>
         {welcomeNext && (
           <div className="modal signup-welcome-modal" role="dialog" aria-modal="true" aria-label="회원가입 축하" style={{ margin: '0 16px' }}>
@@ -591,8 +614,10 @@ export default function SignupPage() {
             </div>
             <div className="modal-title">회원가입을 축하합니다!</div>
             <div className="signup-welcome-ticket">
-              <span className="signup-welcome-badge">오픈 이벤트</span>
-              <strong>쌀 응모권 1장</strong>
+              <span className="signup-welcome-badge">
+                {[welcomeGift.openEvent && '오픈 이벤트', welcomeGift.eventCode && '이벤트 코드'].filter(Boolean).join(' + ')}
+              </span>
+              <strong>쌀 응모권 {Number(welcomeGift.openEvent) + Number(welcomeGift.eventCode)}장</strong>
               <span>보관함에 지급되었어요</span>
             </div>
             <div className="modal-sub">

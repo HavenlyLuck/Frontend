@@ -6,6 +6,7 @@ import { isSoldOut } from "@/lib/storeStock";
 import Link from "next/link";
 import {
   GiftIcon,
+  LightningIcon,
   StorefrontIcon,
   TicketIcon,
 } from "@phosphor-icons/react";
@@ -15,7 +16,7 @@ import StoreProductCard from "@/components/StoreProductCard";
 import KujiCard from "@/components/KujiCard";
 import HomeHero, { WinnerTicker } from "@/components/HomeHero";
 import { fetchKujiList, type KujiListItem } from "@/lib/kujiList";
-import { formatRaffleCountdown, getListedRaffles, isListedRaffleVisible, isOfficialRaffle, isSoldOutRaffle, rafflePercent } from "@/lib/raffle";
+import { formatRaffleCountdown, getListedRaffles, isDrawnRaffle, isListedRaffleVisible, isOfficialRaffle, isSoldOutRaffle, rafflePercent } from "@/lib/raffle";
 import OfficialBadge from "@/components/OfficialBadge";
 import RaffleWeeklyBadge from "@/components/RaffleWeeklyBadge";
 import EmojiIcon from '@/components/EmojiIcon'
@@ -34,6 +35,7 @@ function RaffleHomeCard({ rp, remainingSeconds }: { rp: RaffleProductResponse; r
         {soldOut
           ? <div className="card-soldout-stamp"><span>SOLD OUT</span></div>
           : <div className="card-time-badge"><EmojiIcon name="timer" /> {formatRaffleCountdown(remainingSeconds)}</div>}
+        {isDrawnRaffle(rp) && <div className="card-draw-hint"><LightningIcon size={15} weight="fill" /> 추첨 결과 확인하기</div>}
       </div>
       <div className="card-body">
         <div className="card-raffle-badge"><TicketIcon size={11} weight="fill" /> {rp.status === "completed" ? "추첨 완료" : soldOut ? "추첨 대기" : "응모 진행 중"}</div>
