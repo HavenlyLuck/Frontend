@@ -123,6 +123,16 @@ export function setTensionAudio(t: number) {
   ambienceFilter.frequency.setTargetAtTime(12000 * Math.pow(600 / 12000, t), now, tau)
 }
 
+// 정적(히트스톱) — 효과음 · 배경을 순간 끊었다가 되살린다 (구름 낚시 마지막 번개 직전)
+export function hush(on: boolean) {
+  if (!ctx || !sfxGain) return
+  const now = ctx.currentTime
+  sfxGain.gain.cancelScheduledValues(now)
+  if (on) sfxGain.gain.setTargetAtTime(0, now, 0.03)
+  else sfxGain.gain.setValueAtTime(1, now)
+  if (ambienceGain) ambienceGain.gain.setTargetAtTime(on ? 0 : 0.55, now, on ? 0.03 : 0.25)
+}
+
 export function tone(type: OscillatorType, freq: number, start: number, dur: number, gain: number, endFreq?: number) {
   const c = ac()
   if (!c || !sfxGain) return

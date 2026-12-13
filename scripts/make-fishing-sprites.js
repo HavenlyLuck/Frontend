@@ -116,68 +116,100 @@ function makeS(f) {
   for (const [x, y] of st) { fr.set(x, y, C('#ffffff')); fr.set(x - 1, y, C('#fff1c2')); fr.set(x + 1, y, C('#fff1c2')); fr.set(x, y - 1, C('#fff1c2')); fr.set(x, y + 1, C('#fff1c2')) }
   return fr
 }
-// ── SS 운룡: 구름 갈기를 단 레드 · 골드 용 (왼쪽을 본다) ──
+// ── SS 운룡: 구름을 타는 레드 · 골드 동양 용 (왼쪽을 본다) — 입은 다물고, 둥근 금빛 눈, 뒤로 뻗은 사슴뿔, 긴 수염 ──
 function makeSS(f) {
   const W = 120, H = 60, fr = new F(W, H)
-  const red = [C('#5e1222'), C('#8e1f33'), C('#d93347'), C('#f25065')]
-  const gold = [C('#8a6a2a'), C('#d4af6a'), C('#ffd36a')]
-  const cloud = [C('#8f97a5'), C('#c9ced6'), C('#f2f2f0')]
+  const red = [C('#6e1426'), C('#a8243a'), C('#d6344b'), C('#f25065'), C('#ff7d8c')]
+  const gold = [C('#9c7228'), C('#d9a944'), C('#ffd36a'), C('#fff1c2')]
+  const cream = [C('#e9c98e'), C('#fbe6b8')]
+  const cloud = [C('#c9ced6'), C('#eef0f4'), C('#ffffff')]
+  const LINE = C('#2e0a14')
   const ph = f / 4 * Math.PI * 2
-  // 몸이 S자로 감긴다 — 목(왼쪽 위) → 오른쪽으로 크게 돌아 → 아래에서 다시 오른쪽 꼬리. 프레임마다 마디가 살짝 꿈틀
-  const K = [[36, 20], [58, 11], [84, 14], [98, 28], [86, 41], [60, 42], [42, 47], [56, 55], [84, 53], [108, 48]]
-    .map(([x, y], i) => [x + Math.sin(ph + i * 0.9) * 1.6, y + Math.cos(ph + i * 0.9) * 1.2])
+  // 몸은 S자로 출렁인다 — 목 → 위 → 아래 → 꼬리 위. 프레임마다 물결이 뒤로 흐른다
+  const K = [[40, 30], [52, 21], [65, 19], [77, 28], [88, 40], [100, 41], [108, 31], [113, 20]]
+    .map(([x, y], i) => [x, y + (i ? Math.sin(ph - i * 1.1) * 2.2 * Math.min(1, i / 2) : 0)])
   const P = t => {
     const n = K.length - 1, u = Math.min(n - 1e-6, t * n), k = Math.floor(u), s = u - k
     const p0 = K[Math.max(0, k - 1)], p1 = K[k], p2 = K[k + 1], p3 = K[Math.min(n, k + 2)]
     const cr = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (-a + 3 * b - 3 * c + d) * s * s * s)
     return [cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1])]
   }
-  const R = t => 8.5 * Math.pow(1 - t, 0.7) + 1.6
-  // 갈기 구름 (몸 뒤)
-  for (let i = 1; i <= 14; i++) {
-    const t = i / 16, [x, y] = P(t), [x2, y2] = P(t + 0.01), nx = -(y2 - y), ny = x2 - x, l = Math.hypot(nx, ny)
-    const r = R(t), cx = x + nx / l * (r + 1.5) * -1, cy = y + ny / l * (r + 1.5) * -1
-    fr.disk(cx, cy, 2.6 * (1 - t * 0.4) + 0.8, (px, py, a, b) => dith(px, py, 0.8 - b * 0.5, cloud))
+  const R = t => 7.6 * Math.pow(1 - t, 0.55) + 1.4
+  const norm = t => { const [x, y] = P(t), [x2, y2] = P(Math.min(1, t + 0.01)); let nx = -(y2 - y), ny = x2 - x; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (ny > 0) { nx = -nx; ny = -ny } return [x, y, nx, ny] }   // 등 쪽(위) 법선
+  const puff = (x, y, r) => fr.disk(x, y, r, (px, py, a, b) => (b < -0.2 ? cloud[2] : b > 0.55 ? cloud[0] : cloud[1]))
+  const cloudlet = (x, y, r) => { puff(x - r * 0.6, y + r * 0.25, r * 0.72); puff(x + r * 0.6, y + r * 0.25, r * 0.72); puff(x, y - r * 0.1, r) }
+  // 등지느러미 — 금색 가시가 등을 따라 (몸 뒤)
+  for (let i = 0; i < 11; i++) {
+    const t = 0.08 + i * 0.075, [x, y, nx, ny] = norm(t), r = R(t), hgt = 5.5 * (1 - t * 0.55)
+    const bx = x + nx * (r - 0.5), by = y + ny * (r - 0.5), tx = -ny, ty = nx
+    fr.poly([[bx - tx * 2.6, by - ty * 2.6], [bx + nx * hgt + tx * 1.6, by + ny * hgt + ty * 1.6], [bx + tx * 2, by + ty * 2]], i % 2 ? gold[1] : gold[2])
   }
-  // 몸통 — 등은 레드 비늘, 배는 골드 마디
-  for (let i = 0; i <= 260; i++) {
+  // 꼬리 끝 — 구름 술
+  { const [x, y] = P(1); cloudlet(x + 1, y - 2, 3.4) }
+  // 다리 — 앞다리 · 뒷다리, 발끝은 금색 발톱 셋
+  for (const t of [0.22, 0.6]) {
+    const [x, y, nx, ny] = norm(t), r = R(t), lx = x - nx * (r - 1), ly = y - ny * (r - 1)
+    fr.line(lx, ly, lx - 2, ly + 4, red[1]); fr.line(lx + 1, ly, lx - 1, ly + 4, red[2]); fr.line(lx + 2, ly, lx, ly + 4, red[1])
+    fr.set(lx - 3, ly + 5, gold[2]); fr.set(lx - 1, ly + 5, gold[2]); fr.set(lx + 1, ly + 5, gold[2])
+  }
+  // 몸통 — 등은 레드(위쪽 하이라이트 · 비늘 줄), 배는 금색 마디
+  for (let i = 260; i >= 0; i--) {
     const t = i / 260, [x, y] = P(t), [x2, y2] = P(Math.min(1, t + 0.004)), dx = x2 - x, dy = y2 - y, l = Math.hypot(dx, dy) || 1
     const nx = -dy / l, ny = dx / l, r = R(t)
     for (let yy = Math.floor(y - r - 1); yy <= y + r + 1; yy++) for (let xx = Math.floor(x - r - 1); xx <= x + r + 1; xx++) {
       const ox = xx + 0.5 - x, oy = yy + 0.5 - y
       if (ox * ox + oy * oy > r * r) continue
-      const side = (ox * nx + oy * ny) / r          // -1 등 … 1 배 (아래쪽)
-      const s = ny > 0 ? side : -side
-      if (s > 0.35) { const seg = Math.floor(t * 60) % 2; fr.set(xx, yy, s > 0.85 ? gold[0] : seg ? gold[2] : gold[1]) }
-      else fr.set(xx, yy, ((xx + yy) % 3 === 0 && s < 0.1) ? red[1] : dith(xx, yy, Math.max(0, Math.min(1, 0.45 - s * 0.7)), red.slice(1)))
+      const side = (ox * nx + oy * ny) / r, s = ny > 0 ? side : -side   // -1 등 … 1 배
+      if (s > 0.32) fr.set(xx, yy, s > 0.82 ? gold[0] : Math.floor(t * 40) % 2 ? gold[2] : gold[1])
+      else {
+        const scale = Math.floor(t * 40) % 2 === 0 && s > -0.15 && s < 0.05   // 비늘 줄 (은은하게)
+        fr.set(xx, yy, s < -0.62 ? red[4] : scale ? red[2] : s < -0.2 ? red[3] : red[2])
+      }
     }
   }
-  // 꼬리 끝 구름 술
-  { const [x, y] = P(1); ;[[x + 2, y - 2, 3], [x + 4, y + 1, 2.4], [x + 1, y + 3, 2.2]].forEach(([a, b, r]) => fr.disk(a, b, r, (px, py, c, d) => dith(px, py, 0.8 - d * 0.5, cloud))) }
-  // 발톱 둘
-  for (const t of [0.22, 0.55]) { const [x, y] = P(t); const r = R(t); const lx = x + 2, ly = y + r; fr.line(lx, ly, lx - 2, ly + 4, red[2]); for (let k = 0; k < 3; k++) fr.set(lx - 3 + k, ly + 5, gold[2]) }
-  // 머리 — 왼쪽을 본다
-  const [hx, hy] = P(0)
-  const hy0 = hy - 2
-  fr.disk(hx - 7, hy0, 9.5, (px, py, a, b) => dith(px, py, Math.max(0, 0.5 - b * 0.6), red.slice(1)))   // 머리통
-  fr.poly([[hx - 12, hy0 - 5], [hx - 28, hy0 - 1], [hx - 29, hy0 + 4], [hx - 12, hy0 + 4]], (x, y) => (y < hy0 + 1 ? red[3] : red[2]))   // 윗주둥이
-  fr.poly([[hx - 11, hy0 + 6], [hx - 26, hy0 + 9 + (f % 2)], [hx - 11, hy0 + 11]], red[1])   // 아래턱 (벌림)
-  for (let x = hx - 27; x < hx - 13; x += 2) fr.set(x, hy0 + 5, C('#f2f2f0'))   // 이빨
-  fr.outline(C('#12080c'), c => c === OUTLINE)
-  // 뿔 — 골드 사슴뿔
-  const horn = (x0, y0, dir) => { fr.line(x0, y0, x0 + 6 * dir, y0 - 10, gold[2]); fr.line(x0 + 3 * dir, y0 - 5, x0 + 7 * dir, y0 - 6, gold[1]); fr.line(x0 + 5 * dir, y0 - 8, x0 + 3 * dir, y0 - 12, gold[1]) }
-  horn(hx - 5, hy0 - 8, 1); horn(hx - 10, hy0 - 8, 0.5)
-  // 눈 — 골드 바탕 + 세로 동공
-  fr.set(hx - 14, hy0 - 3, gold[2]); fr.set(hx - 13, hy0 - 3, gold[2]); fr.set(hx - 12, hy0 - 3, gold[2]); fr.set(hx - 13, hy0 - 2, C('#0b0c12')); fr.set(hx - 14, hy0 - 2, gold[1]); fr.set(hx - 12, hy0 - 2, gold[1]); fr.line(hx - 16, hy0 - 5, hx - 11, hy0 - 6, red[0])
-  // 수염 — 길게 휘날림
-  const sw = Math.sin(ph) * 1.5
-  for (let k = 0; k <= 14; k++) { fr.set(hx - 28 - k * 0.5, hy0 + 1 - k * 0.6 + Math.sin(k * 0.5) * 1.5 + sw * k / 14, gold[2]); fr.set(hx - 27 - k * 0.5, hy0 + 7 + k * 0.45 + Math.sin(k * 0.6) * 1.2 - sw * k / 14, gold[1]) }
-  // 갈기 (머리 뒤 구름)
-  ;[[hx, hy0 - 7, 3.6], [hx + 3, hy0 - 2, 3.6], [hx - 3, hy0 - 11, 2.6], [hx + 2, hy0 + 4, 2.8]].forEach(([a, b, r]) => fr.disk(a, b, r, (px, py, c, d) => dith(px, py, 0.85 - d * 0.5, cloud)))
-  // 콧구멍 · 번개 스파크
-  fr.set(hx - 27, hy0, C('#12080c'))
-  const sp = [[[104, 8], [20, 44]], [[110, 20], [28, 52]], [[100, 4], [14, 40]], [[112, 30], [24, 56]]][f]
-  for (const [x, y] of sp) { fr.line(x, y, x + 2, y + 3, C('#ffffff')); fr.line(x + 2, y + 3, x + 1, y + 5, C('#ffd36a')) }
+  // ── 머리 ──
+  const hx = 27, hy = Math.round(25 + Math.sin(ph) * 0.8)
+  // 갈기 — 머리 뒤로 흩날리는 구름
+  ;[[39, hy - 8, 4.2], [42, hy + 1, 4], [35, hy - 13, 3.2]].forEach(([a, b, r]) => cloudlet(a, b, r))
+  // 뿔 — 뒤로 뻗은 금색 사슴뿔 (가지 하나씩)
+  const horn = (x0, y0, len, col) => {
+    fr.line(x0, y0, x0 + len, y0 - len * 0.75, col); fr.line(x0 + 1, y0, x0 + len + 1, y0 - len * 0.75, col)
+    fr.line(x0 + len * 0.5, y0 - len * 0.38, x0 + len * 0.45, y0 - len * 0.75, col)
+    fr.set(x0 + len + 1, y0 - len * 0.75 - 1, gold[3])
+  }
+  horn(hx - 1, hy - 7, 11, gold[1]); horn(hx - 5, hy - 8, 12, gold[2])
+  // 머리통 · 주둥이 (적당히 긴 사각 주둥이, 끝은 둥글게)
+  fr.disk(hx + 1, hy - 0.5, 10, (px, py, a, b) => (b < -0.45 ? red[4] : b > 0.5 ? red[2] : red[3]))
+  fr.poly([[hx - 5, hy - 7], [hx - 18, hy - 4.5], [hx - 22, hy - 2], [hx - 22, hy + 2], [hx - 18, hy + 4], [hx - 4, hy + 5]], (x, y) => (y < hy - 3 ? red[4] : red[3]))
+  fr.disk(hx - 20, hy - 1, 3, red[3])   // 코끝
+  // 아래턱 — 다문 입, 턱은 크림색
+  fr.poly([[hx - 3, hy + 4], [hx - 18, hy + 4], [hx - 17, hy + 7], [hx - 3, hy + 9]], (x, y) => (x < hx - 12 ? cream[1] : red[2]))
+  // 턱 아래 수염 술 (크림)
+  fr.poly([[hx - 10, hy + 8], [hx - 13, hy + 13], [hx - 7, hy + 9]], cream[0])
+  // 볼 갈기 — 금색 지느러미
+  fr.poly([[hx + 4, hy - 1], [hx + 10, hy + 2], [hx + 5, hy + 3], [hx + 9, hy + 6], [hx + 2, hy + 6]], gold[1])
+  fr.outline(LINE)
+  // 입선 — 다문 입, 끝이 살짝 올라간다
+  for (let x = hx - 18; x <= hx - 5; x++) fr.set(x, hy + 4, LINE)
+  fr.set(hx - 4, hy + 3, LINE)
+  // 콧구멍
+  fr.set(hx - 21, hy - 2, LINE); fr.set(hx - 20, hy - 2, red[1])
+  // 눈 — 둥근 금빛 눈 + 검은 동공 + 반짝이, 위로 눈두덩
+  const ex = hx - 5, ey = hy - 3
+  for (const [x, y] of [[ex - 1, ey - 1], [ex, ey - 1], [ex + 1, ey - 1], [ex - 2, ey], [ex - 1, ey], [ex, ey], [ex + 1, ey], [ex - 1, ey + 1], [ex, ey + 1], [ex + 1, ey + 1]]) fr.set(x, y, gold[2])
+  fr.set(ex - 1, ey, C('#1a0a10')); fr.set(ex, ey, C('#1a0a10')); fr.set(ex - 1, ey + 1, C('#1a0a10')); fr.set(ex, ey + 1, gold[1])
+  fr.set(ex - 1, ey - 1, C('#ffffff'))
+  fr.line(ex - 3, ey - 3, ex + 2, ey - 3, red[0]); fr.set(ex + 3, ey - 2, red[0])   // 눈두덩
+  // 수염 — 코끝에서 뒤로 길게 흩날린다
+  const sw = Math.sin(ph) * 1.4
+  for (let k = 0; k <= 22; k++) {
+    const a = k / 22
+    fr.set(hx - 22 - k * 0.55 + a * a * 6, hy - 2 - Math.sin(a * Math.PI) * 6 - a * 3 + sw * a, gold[2])
+    fr.set(hx - 19 - k * 0.4 + a * a * 10, hy + 3 + Math.sin(a * Math.PI * 0.9) * 5 + a * 6 - sw * a, gold[1])
+  }
+  // 여의주 대신 번개 스파크 · 반짝이
+  const st = [[[58, 7], [72, 52]], [[74, 5], [62, 54]], [[62, 9], [80, 50]], [[78, 7], [66, 56]]][f]
+  for (const [x, y] of st) { fr.set(x, y, C('#ffffff')); fr.set(x - 1, y, gold[2]); fr.set(x + 1, y, gold[2]); fr.set(x, y - 1, gold[2]); fr.set(x, y + 1, gold[2]) }
   return fr
 }
 
