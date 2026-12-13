@@ -21,8 +21,8 @@ export const TIER_STYLE: Record<FishingTier, { color: string; accent: string; gl
   C: { color: '#C9CED6', accent: '#F2F2F0', glow: '201, 206, 214', label: 'C' },
 }
 
-// 릴 감기 길이 — 높은 등급일수록 길고 묵직하게
-export const REEL_MS: Record<FishingTier, number> = { C: 700, B: 1000, A: 1500, S: 2200, SS: 3000 }
+// 릴 감기 길이 — 등급을 감추려고 모든 등급이 같다 (등급은 그 뒤 단계별 번개로 드러난다)
+export const REEL_MS = 1000
 
 export interface FishingTierInfo {
   tier: FishingTier

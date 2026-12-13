@@ -34,13 +34,37 @@ const FX_ANCHOR: AuraAnchor = { cx: FX / 2, headY: FX_AVATAR_Y + AVATAR_TOP_PAD 
 const GRIP = { x: 25, y: 33 }          // 낚싯대를 쥐는 손
 const BUTT = { x: 19.5, y: 38.5 }      // 손잡이 끝 — 덧그린 왼손 바로 아래로 살짝 나온다
 const ROD_ANGLE = -0.70                // 앞쪽 위로 약 40°
-const TIER_BEND: Record<FishingTier, number> = { C: 0, B: 0.1, A: 0.25, S: 0.42, SS: 0.62 }
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const rgb = (tier: FishingTier) => TIER_STYLE[tier].glow.split(',').map(Number) as [number, number, number]
+// 드러나기 전(기다림 · 릴 감기)에는 모든 등급이 같은 중립 빛 — 등급 색은 번개가 칠 때 처음 보인다
+const NEUTRAL_RGB: [number, number, number] = [255, 226, 160]
+const WAVE_GROW = 0.42   // A 마지막 번개 섬광: 가운데에서 화면 끝까지 퍼지는 시간(초)
+const WAVE_FADE = 0.5    // 꽉 찬 뒤 사라지는 시간(초)
+
+/*
+ * 단계별 승급 번개 — 릴 감기가 끝나면: 살짝 어두워짐 → 아래 등급부터 번개(흰 → 파랑 → 보라 → 황금) → 정적(히트스톱)
+ * → 결과 등급 색의 마지막 번개가 찌를 때리고 물고기가 튀어 오른다. 번개는 언제나 실제 등급까지만 친다 (위로 갔다 내려오는 페이크 없음).
+ * 어두워지기 ~ 물고기 등장: C 약 1.0초 · B 1.8 · A 2.4 · S 3.1 · SS 3.9
+ * 강한 섬광은 번개 사이 간격(0.4초 이상) 덕분에 초당 3회를 넘지 않는다. 번개 하나는 한 번만 번쩍한다 (다시 번쩍 없음).
+ */
+const LADDER: FishingTier[] = ['C', 'B', 'A', 'S', 'SS']
+const STORM_DIM_S = 0.3                                  // 처음 어두워지는 시간
+const STORM_GAPS = [0.7, 0.55, 0.45, 0.4]                // 중간 번개 뒤 다음까지 — 점점 빨라진다
+const HUSH_S: Record<FishingTier, number> = { C: 0.35, B: 0.4, A: 0.4, S: 0.5, SS: 0.7 }   // 마지막 번개 직전 정적
+const LEAP_S: Record<FishingTier, number> = { C: 0.35, B: 0.4, A: 0.45, S: 0.6, SS: 0.8 }     // 물고기가 튀어 올라 자리 잡기까지
+const FINAL_FLASH: Record<FishingTier, number> = { C: 0.32, B: 0.4, A: 0.46, S: 0.56, SS: 0.66 }
+const FINAL_SHAKE: Record<FishingTier, number> = { C: 2, B: 3, A: 4, S: 5, SS: 6 }
+const NEUTRAL_BEND = 0.22                                // 릴 감는 동안 낚싯대 휨 — 등급과 상관없이 같다
+
+export type StormEvent =
+  | { type: 'dim' }
+  | { type: 'bolt'; tier: FishingTier; step: number }    // 중간 번개 (step 0부터)
+  | { type: 'hush' }
+  | { type: 'final'; tier: FishingTier }
 const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)] as const
 
 // 4×4 바이어 디더 — 두 색 사이를 점무늬로 섞는다
@@ -74,10 +98,12 @@ function fbm(x: number, y: number, tw: number, cell: number, seed: number, oct =
   return sum / norm
 }
 
-type Phase = 'idle' | 'casting' | 'waiting' | 'reeling' | 'leaping' | 'landed'
+type Phase = 'idle' | 'casting' | 'waiting' | 'reeling' | 'storm' | 'leaping' | 'landed'
 interface Drop { x: number; y: number }
 interface RainLayer { drops: Drop[]; len: number; speed: number; color: string; alpha: number }
-interface Bolt { pts: Float32Array; branches: Float32Array[]; age: number; delay: number; pulses: Pulse[]; color: [number, number, number]; scale: number; flash: boolean }
+interface Bolt { pts: Float32Array; branches: Float32Array[]; age: number; delay: number; pulses: Pulse[]; color: [number, number, number]; scale: number; flash: boolean; w: number; tx: number; ty: number }
+interface Afterglow { x: number; y: number; c: [number, number, number]; v: number }
+interface Ember { pts: Float32Array; t: number; life: number; c: [number, number, number] }
 interface Mote { x: number; y: number; vx: number; vy: number; t: number; life: number; c: [number, number, number] }
 interface Ripple { x: number; y: number; t: number; life: number; r: number; c: [number, number, number] }
 
@@ -134,6 +160,21 @@ export class FishingEngine {
   private glowTier: FishingTier = 'C'
   private glowFrom: FishingTier = 'C'
   private glowMix = 1
+  private hidden = false                  // 기다리는 동안은 등급을 감춘다 (중립 빛)
+  private revealV = 0                     // 등급 섬광 세기 (1 → 0으로 사라짐)
+  private waveT = -1                      // A 섬광 — 화면 가운데에서 퍼지는 빛의 경과 시간(초). -1이면 없음
+  private revealC: [number, number, number] = NEUTRAL_RGB
+  private revealPow = 0                   // 이번 섬광의 화면 전체 밝기
+  private stormTL: { t: number; events: { t: number; fn: () => void }[] } | null = null
+  private dimK = 0                        // 장면을 어둡게 덮는 정도 (0 … 1)
+  private dimTarget = 0
+  private afterglows: Afterglow[] = []    // 앞에서 친 번개 색 잔광 — 몇 단계까지 올라왔는지 구름에 남는다
+  private embers: Ember[] = []            // 짧은 스파크 (마지막 번개 · SS 잔불)
+  private fillK = 0                       // 움직임 줄이기: 등급 색이 아래에서 부드럽게 차오르는 정도
+  private fillC: [number, number, number] = [...NEUTRAL_RGB]
+  private fillTarget: [number, number, number] = NEUTRAL_RGB
+  private outlines: Partial<Record<FishingTier, HTMLCanvasElement>> = {}   // 물고기 테두리 빛 (등급 색 실루엣)
+  private onStorm: ((e: StormEvent) => void) | null = null
   private glow = 0
   private glowTarget = 0
   private nibbles: number[] = []           // 입질 시각 (waiting 진행률 0~1)
@@ -158,7 +199,6 @@ export class FishingEngine {
   private skyTint = 0
 
   private onThunder: ((near: number) => void) | null = null
-  private onStrike: ((tier: FishingTier, i: number) => void) | null = null
 
   constructor(canvas: HTMLCanvasElement, opts: FishingOptions = {}) {
     this.canvas = canvas
@@ -191,8 +231,8 @@ export class FishingEngine {
   }
 
   setThunderHandler(fn: (near: number) => void) { this.onThunder = fn }
-  setStrikeHandler(fn: (tier: FishingTier, i: number) => void) { this.onStrike = fn }
-  setSprites(s: Partial<Record<FishingTier, LoadedSprite>>) { this.sprites = s }
+  setStormHandler(fn: (e: StormEvent) => void) { this.onStorm = fn }
+  setSprites(s: Partial<Record<FishingTier, LoadedSprite>>) { this.sprites = s; this.outlines = {} }
 
   // 아바타 그림(손 아이템을 뺀 것) — 원래 픽셀 크기로 되돌린 뒤 왼팔을 낚시 자세로 덧그린다
   setAvatar(src: string) {
@@ -259,10 +299,9 @@ export class FishingEngine {
     return this.run('casting', ms)
   }
 
-  // 기다림 — 찌 아래 구름 속에서 shownTier 색 빛이 새어 나오고, 끝이 툭툭 휘는 입질
-  wait(shownTier: FishingTier, ms: number): Promise<void> {
-    this.glowFrom = shownTier
-    this.glowTier = shownTier
+  // 기다림 — 찌 아래 구름 속에서 중립 빛이 새어 나오고, 끝이 툭툭 휘는 입질 (등급은 아직 감춘다)
+  wait(ms: number): Promise<void> {
+    this.hidden = true
     this.glowMix = 1
     this.glowTarget = 0.75
     const n = rand(0.4, 0.62)
@@ -270,42 +309,113 @@ export class FishingEngine {
     return this.run('waiting', ms)
   }
 
-  // 승급 — 빛이 진짜 등급 색으로 (위로만 부른다)
-  upgrade(tier: FishingTier) {
-    this.glowFrom = this.glowTier
-    this.glowTier = tier
-    this.glowMix = 0
-    this.glowTarget = 1
-    const c = rgb(tier)
-    this.ripples.push({ x: this.bobberX, y: this.bobberY + 1, t: 0, life: 0.7, r: 9, c }, { x: this.bobberX, y: this.bobberY + 1, t: -0.12, life: 0.8, r: 14, c })
-    this.burstMotes(this.bobberX, this.bobberY, c, 14, 40)
-  }
-
-  // 릴 감기 — 줄이 팽팽, 등급이 높을수록 낚싯대가 크게 휘고 몸이 뒤로 기운다
-  reel(tier: FishingTier, ms: number): Promise<void> {
-    this.tier = tier
-    if (this.glowTier !== tier) this.upgrade(tier)
+  // 릴 감기 — 줄이 팽팽, 낚싯대가 휘고 몸이 뒤로 기운다. 등급을 감추려고 모든 등급이 같은 모습 · 같은 길이
+  reel(ms: number): Promise<void> {
     this.glowTarget = 1
     return this.run('reeling', ms)
   }
 
-  land(tier: FishingTier): Promise<void> {
+  /*
+   * 단계별 승급 번개 → 물고기 등장. 끝나면(물고기가 자리 잡으면) 풀린다.
+   * ladder = false면 중간 번개 없이 마지막 번개 한 번만 (데모 토글 · 비교용)
+   */
+  storm(tier: FishingTier, ladder = true): Promise<void> {
+    this.resolvePhase?.()
     this.tier = tier
-    this.glowTier = tier
-    this.glowMix = 1
-    return this.run('leaping', 650).then(() => { this.phase = 'landed'; this.phaseT = 0 })
+    this.phase = 'storm'
+    this.phaseT = 0
+    this.afterglows = []
+    const steps = ladder ? LADDER.slice(0, LADDER.indexOf(tier)) : []
+    const ev: { t: number; fn: () => void }[] = []
+    ev.push({ t: 0, fn: () => { this.dimTarget = this.reduced ? 0.25 : 0.38; this.onStorm?.({ type: 'dim' }) } })
+    let t = STORM_DIM_S
+    steps.forEach((st, i) => {
+      ev.push({ t, fn: () => this.strike(st, i, false) })
+      t += STORM_GAPS[i]
+    })
+    if (!steps.length) t = STORM_DIM_S
+    ev.push({ t, fn: () => { this.dimTarget = this.reduced ? 0.4 : 0.88; this.bolts = []; this.revealV = 0; this.onStorm?.({ type: 'hush' }) } })
+    t += HUSH_S[tier]
+    ev.push({ t, fn: () => this.finalStrike(tier) })
+    this.stormTL = { t: 0, events: ev }
+    if (this.reduced) { this.fillK = 0; this.fillC = [...NEUTRAL_RGB]; this.fillTarget = NEUTRAL_RGB }
+    return new Promise(resolve => { this.resolvePhase = resolve })
   }
 
-  skipTo(tier: FishingTier) {
-    this.tier = tier
+  // 번개 한 줄기 — 하늘에서 찌로. step이 클수록 굵고 가지가 많고 밝다
+  private strike(tier: FishingTier, step: number, final: boolean) {
+    const { AW, AH } = this
+    const c = rgb(tier)
+    const tx = Math.round(this.bobberX), ty = Math.round(this.bobberY - 3)
+    const off = final ? rand(-0.05, 0.05) : [-0.3, 0.26, -0.14, 0.34][step] + rand(-0.04, 0.04)
+    const sx = Math.max(AW * 0.06, Math.min(AW * 0.94, tx + off * AW))
+    const lvl = final ? LADDER.indexOf(tier) : step
+    this.hidden = false
+    this.glowFrom = tier
     this.glowTier = tier
     this.glowMix = 1
+    this.glowTarget = 1
+    this.glow = Math.max(this.glow, 0.85)
+    if (!this.reduced || final) {
+      const pts = displace(sx, -3, tx, ty, AW * 0.1 * (final ? 1.3 : 1 + step * 0.12), 6)
+      const branches: Float32Array[] = []
+      const npts = pts.length / 2
+      for (let b = 0, n = final ? 4 + lvl : 1 + step; b < n; b++) {
+        const i = Math.floor(rand(npts * 0.12, npts * 0.75))
+        const bx = pts[i * 2], by = pts[i * 2 + 1], dir = Math.random() < 0.5 ? -1 : 1
+        const len = rand(0.1, final ? 0.3 : 0.22) * AH, ang = rand(0.35, 1)
+        branches.push(displace(bx, by, bx + dir * Math.sin(ang) * len, by + Math.cos(ang) * len, len * 0.4, 4))
+      }
+      const w = final ? (lvl >= 3 ? 3 : 2) : step >= 2 ? 2 : 1
+      this.bolts.push({ pts, branches, age: 0, delay: 0, pulses: [{ t: LEADER_S, a: 1 }], color: c, scale: final ? 1.2 : 0.7 + step * 0.12, flash: false, w, tx, ty })
+    }
+    if (this.reduced) {
+      // 움직임 줄이기 — 섬광 · 흔들림 대신 등급 색이 아래에서 부드럽게 차오른다
+      this.fillTarget = c
+    } else {
+      this.revealV = 1
+      this.revealC = c
+      this.revealPow = final ? (tier === 'A' ? 0 : FINAL_FLASH[tier]) : 0.16 + step * 0.05
+      if (final && tier === 'A') this.waveT = 0   // A는 화면 가운데에서 보라 빛이 퍼진다
+      this.shake = Math.max(this.shake, final ? FINAL_SHAKE[tier] : 1 + step * 0.6)
+    }
+    if (!final) this.afterglows.push({ x: sx, y: AH * 0.16, c, v: 1 })
+    this.ripples.push({ x: tx, y: this.bobberY + 1, t: 0, life: 0.6, r: final ? 14 : 9, c })
+    this.burstMotes(tx, ty, c, final ? 24 + lvl * 6 : 6 + step * 3, final ? 54 : 34)
+    if (final) this.onStorm?.({ type: 'final', tier })
+    else this.onStorm?.({ type: 'bolt', tier, step })
+  }
+
+  // 마지막 번개 — 찌를 때리는 순간 물고기가 구름을 뚫고 튀어 오른다
+  private finalStrike(tier: FishingTier) {
+    this.stormTL = null
+    this.dimTarget = 0
+    this.strike(tier, 0, true)
+    // 찌에서 사방으로 튀는 스파크
+    if (!this.reduced) for (let i = 0, n = 5 + LADDER.indexOf(tier) * 2; i < n; i++) {
+      const a = rand(-Math.PI, 0), len = rand(6, 14)
+      const x0 = this.bobberX, y0 = this.bobberY - 2
+      this.embers.push({ pts: displace(x0, y0, x0 + Math.cos(a) * len, y0 + Math.sin(a) * len, 4, 3), t: 0, life: rand(0.12, 0.25), c: rgb(tier) })
+    }
+    if (this.reduced) this.fillK = Math.max(this.fillK, 0.9)
+    this.phase = 'leaping'
+    this.phaseT = 0
+    this.phaseDur = LEAP_S[tier]
+  }
+
+  // 건너뛰기 — 남은 번개를 건너뛰고 마지막 번개 + 물고기가 낚인 모습으로 바로
+  skipTo(tier: FishingTier) {
+    this.tier = tier
+    this.stormTL = null
+    this.dimTarget = 0
+    this.dimK = 0
+    this.afterglows = []
     this.glow = 0.6
     this.glowTarget = 0.6
-    this.fishK = 1
-    this.bolts = []
     this.flashV = 0
     this.shake = 0
+    this.strike(tier, 0, true)
+    this.fishK = 1
     this.placeLanding()
     this.phase = 'landed'
     this.phaseT = 1
@@ -318,6 +428,13 @@ export class FishingEngine {
     this.resolvePhase?.()
     this.resolvePhase = null
     this.phase = 'idle'
+    this.hidden = false
+    this.revealV = 0
+    this.waveT = -1
+    this.stormTL = null
+    this.dimK = 0
+    this.dimTarget = 0
+    this.fillK = 0
     this.clearCatch()
     this.glow = 0
     this.glowTarget = 0
@@ -330,6 +447,8 @@ export class FishingEngine {
     this.bolts = []
     this.skyTint = 0
     this.motes = []
+    this.afterglows = []
+    this.embers = []
   }
 
   private run(phase: Phase, ms: number): Promise<void> {
@@ -382,7 +501,7 @@ export class FishingEngine {
   // 아바타 왼쪽 위 (기울기 포함)
   private avatarPos() {
     const r = this.islandRect()
-    const lean = this.phase === 'reeling' ? (TIER_BEND[this.tier] >= 0.25 ? 2 : 1) : 0
+    const lean = this.phase === 'reeling' || this.phase === 'storm' ? 1 : 0
     const bobY = Math.round(Math.sin(this.time * 0.9) * 0.6)
     return { x: r.cx - Math.round(AVATAR_W / 2) - lean, y: r.y + 4 - AVATAR_FEET_ROW + bobY, lean }
   }
@@ -407,8 +526,8 @@ export class FishingEngine {
       bend = u < 0.4 ? -0.25 : u < 0.75 ? 0.45 : 0.15
     } else if (this.phase === 'waiting') {
       bend = 0.12 + this.nibble * 0.55
-    } else if (this.phase === 'reeling') {
-      bend = 0.35 + TIER_BEND[this.tier] + Math.sin(this.time * 28) * 0.04 * (1 + TIER_BEND[this.tier] * 2)
+    } else if (this.phase === 'reeling' || this.phase === 'storm') {
+      bend = 0.35 + NEUTRAL_BEND + Math.sin(this.time * 28) * 0.04 * (1 + NEUTRAL_BEND * 2)
     } else if (this.phase === 'leaping') {
       bend = 0.6 * (1 - this.phaseT)
     }
@@ -562,7 +681,11 @@ export class FishingEngine {
       if (d.y > AH + L.len) { d.y = rand(-L.len - 10, -L.len); d.x = rand(0, AW + 30) }
     }
 
-    if (this.phase !== 'idle' && this.phase !== 'landed') {
+    if (this.stormTL) {
+      this.stormTL.t += dt
+      while (this.stormTL && this.stormTL.events.length && this.stormTL.events[0].t <= this.stormTL.t) this.stormTL.events.shift()!.fn()
+    }
+    if (this.phase !== 'idle' && this.phase !== 'landed' && this.phase !== 'storm') {
       this.phaseT += dt / this.phaseDur
       if (this.phaseT >= 1) {
         this.phaseT = 1
@@ -588,7 +711,7 @@ export class FishingEngine {
       for (const n of this.nibbles) this.nibble = Math.max(this.nibble, Math.exp(-Math.pow((this.phaseT - n) / 0.025, 2)))
       this.bobberX = rest.x
       this.bobberY = rest.y + Math.round(this.nibble * 3)
-      if (this.nibble > 0.9 && Math.random() < 0.5) this.ripples.push({ x: rest.x, y: rest.y + 1, t: 0, life: 0.5, r: 8, c: rgb(this.glowTier) })
+      if (this.nibble > 0.9 && Math.random() < 0.5) this.ripples.push({ x: rest.x, y: rest.y + 1, t: 0, life: 0.5, r: 8, c: this.glowRGB() })
     } else if (this.phase === 'reeling') {
       this.reelK = easeInOut(this.phaseT)
       this.bobberX = rest.x + (tip[0] - rest.x) * this.reelK * 0.3 + Math.round(Math.sin(this.time * 24) * 1)
@@ -596,7 +719,11 @@ export class FishingEngine {
       this.fishX = this.bobberX + Math.sin(this.time * 3) * 3
       this.fishY = this.seaY() + 8 - this.reelK * 5
       this.fishK = this.reelK
-      if (Math.random() < dt * 10) this.burstMotes(this.bobberX, this.bobberY, rgb(this.glowTier), 1, 20)
+      if (Math.random() < dt * 10) this.burstMotes(this.bobberX, this.bobberY, this.glowRGB(), 1, 20)
+    } else if (this.phase === 'storm') {
+      // 팽팽하게 버틴다 — 릴을 다 감은 자리에서 떨림
+      this.bobberX = rest.x + (tip[0] - rest.x) * 0.3 + Math.round(Math.sin(this.time * 30) * 0.8)
+      this.bobberY = rest.y + 1 + Math.round(Math.sin(this.time * 19) * 0.8)
     } else if (this.phase === 'leaping') {
       this.placeLanding()
       const k = easeOut(this.phaseT)
@@ -617,7 +744,7 @@ export class FishingEngine {
     if (this.phase === 'idle' || this.phase === 'waiting') {
       this.nextRipple -= dt
       if (this.nextRipple <= 0) {
-        this.ripples.push({ x: this.bobberX, y: this.bobberY + 1, t: 0, life: 1.6, r: 11, c: this.phase === 'waiting' ? rgb(this.glowTier) : [255, 226, 160] })
+        this.ripples.push({ x: this.bobberX, y: this.bobberY + 1, t: 0, life: 1.6, r: 11, c: this.phase === 'waiting' ? this.glowRGB() : NEUTRAL_RGB })
         this.nextRipple = this.phase === 'waiting' ? 0.55 : 1.1
       }
     }
@@ -628,6 +755,20 @@ export class FishingEngine {
 
     this.glow += (this.glowTarget - this.glow) * (1 - Math.exp(-dt / 0.35))
     this.glowMix = Math.min(1, this.glowMix + dt / 0.35)
+    this.revealV *= Math.exp(-dt / 0.24)
+    if (this.waveT >= 0) { this.waveT += dt; if (this.waveT > WAVE_GROW + WAVE_FADE) this.waveT = -1 }
+    this.dimK += (this.dimTarget - this.dimK) * (1 - Math.exp(-dt / (this.dimTarget > this.dimK ? 0.1 : 0.12)))
+    // 잔광 — 번쩍한 뒤 은은한 밝기로 남았다가, 물고기가 나오면 천천히 사라진다
+    const settled = this.phase === 'leaping' || this.phase === 'landed'
+    for (const a of this.afterglows) a.v = settled ? a.v * Math.exp(-dt / 0.8) : 0.6 + (a.v - 0.6) * Math.exp(-dt / 0.35)
+    if (settled) this.afterglows = this.afterglows.filter(a => a.v > 0.02)
+    for (const e of this.embers) e.t += dt
+    this.embers = this.embers.filter(e => e.t < e.life)
+    if (this.reduced) {
+      const target = this.phase === 'storm' && this.fillTarget !== NEUTRAL_RGB ? 0.6 : settled ? 0 : this.fillK
+      this.fillK += (target - this.fillK) * (1 - Math.exp(-dt / (settled ? 0.9 : 0.5)))
+      for (let i = 0; i < 3; i++) this.fillC[i] += (this.fillTarget[i] - this.fillC[i]) * (1 - Math.exp(-dt / 0.35))
+    }
 
     // 번개
     this.flashV = 0
@@ -637,7 +778,7 @@ export class FishingEngine {
       const age = b.age - b.delay, prev = age - dt
       const v = pulseValue(b.pulses, age)
       if (b.flash) this.flashV = Math.max(this.flashV, v)
-      for (const p of b.pulses) if (prev < p.t && age >= p.t && !this.reduced && b.flash) this.shake = Math.max(this.shake, p.t <= LEADER_S + 0.001 ? (this.tier === 'SS' ? 4 : 2.5) : 1.2 * p.a)
+      void prev
     }
     this.bolts = this.bolts.filter(b => b.age - b.delay < 1.4)
     this.shake *= Math.exp(-dt / 0.1)
@@ -649,7 +790,7 @@ export class FishingEngine {
 
     // 먼 구름 속 번개 — 은은하게 (진행 중 큰 연출과 겹치지 않게)
     this.nextFar -= dt
-    if (this.nextFar <= 0 && this.phase !== 'leaping' && this.phase !== 'reeling' && !this.bolts.length) {
+    if (this.nextFar <= 0 && this.phase !== 'leaping' && this.phase !== 'reeling' && this.phase !== 'storm' && !this.bolts.length) {
       const x = rand(AW * 0.08, AW * 0.92), y = rand(AH * 0.12, AH * 0.3)
       this.far = {
         x, y, age: 0,
@@ -665,11 +806,24 @@ export class FishingEngine {
     this.motes = this.motes.filter(m => m.t < m.life)
     for (const r of this.ripples) r.t += dt
     this.ripples = this.ripples.filter(r => r.t < r.life)
-    if (this.phase === 'landed' && (this.tier === 'S' || this.tier === 'SS') && Math.random() < dt * 14) {
-      const c = rgb(Math.random() < 0.5 || this.tier === 'S' ? 'S' : 'SS')
-      const sp = this.sprites[this.tier]
-      const hw = sp ? sp.frameWidth / 2 : 16
-      this.motes.push({ x: this.fishX + rand(-hw, hw), y: this.fishY + rand(-hw * 0.5, hw * 0.5), vx: rand(-6, 6), vy: rand(-14, -4), t: 0, life: rand(0.8, 1.4), c })
+    if (this.phase === 'landed' && this.tier === 'S' && Math.random() < dt * 22) {
+      // S — 황금 입자가 위에서 흩날린다
+      this.motes.push({ x: rand(AW * 0.05, AW * 0.95), y: rand(-4, AH * 0.35), vx: rand(-8, 8), vy: rand(2, 10), t: 0, life: rand(1.2, 2.2), c: rgb('S') })
+    }
+    if (this.phase === 'landed' && this.tier === 'SS') {
+      if (Math.random() < dt * 10) {
+        const c = rgb(Math.random() < 0.7 ? 'SS' : 'S')
+        const sp = this.sprites.SS
+        const hw = sp ? sp.frameWidth / 2 : 16
+        this.motes.push({ x: this.fishX + rand(-hw, hw), y: this.fishY + rand(-hw * 0.4, hw * 0.4), vx: rand(-6, 6), vy: rand(-14, -4), t: 0, life: rand(0.8, 1.4), c })
+      }
+      // 빨간 번개 잔불 — 물고기 주변에서 지직
+      if (!this.reduced && Math.random() < dt * 7) {
+        const sp = this.sprites.SS
+        const hw = sp ? sp.frameWidth / 2 : 16, hh = sp ? sp.frameHeight / 2 : 8
+        const x0 = this.fishX + rand(-hw, hw), y0 = this.fishY + rand(-hh, hh), a = rand(0, Math.PI * 2), len = rand(4, 9)
+        this.embers.push({ pts: displace(x0, y0, x0 + Math.cos(a) * len, y0 + Math.sin(a) * len, 3, 3), t: 0, life: rand(0.08, 0.16), c: rgb('SS') })
+      }
     }
   }
 
@@ -677,35 +831,9 @@ export class FishingEngine {
     const t = this.tier, c = rgb(t)
     this.burstMotes(this.landX, this.landY, c, t === 'C' ? 10 : t === 'B' ? 16 : 26, t === 'C' ? 26 : 44)
     this.ripples.push({ x: this.landX, y: this.landY, t: 0, life: 0.8, r: 16, c })
-    if (t === 'A') {
-      this.addBolt(0, [190, 170, 255], 0.6, false)
-      this.onStrike?.(t, 0)
-    } else if (t === 'S') {
-      this.addBolt(0, [255, 225, 150], 1, true)
-      this.onStrike?.(t, 0)
-    } else if (t === 'SS') {
-      this.skyTint = 1
-      ;[0, 0.38, 0.74].forEach((d, i) => {
-        this.addBolt(d, i % 2 === 0 ? [255, 120, 140] : [255, 214, 120], 1.25, true)
-        setTimeout(() => this.onStrike?.(t, i), d * 1000)
-      })
-    }
-  }
-
-  private addBolt(delay: number, color: [number, number, number], scale: number, flash: boolean) {
-    const { AW, AH } = this
-    const tx = this.landX + rand(-5, 5), ty = this.landY - 3
-    const sx = tx + rand(-AW * 0.18, AW * 0.18)
-    const pts = displace(sx, -3, tx, ty, AW * 0.16 * scale, 6)
-    const branches: Float32Array[] = []
-    const npts = pts.length / 2
-    for (let b = 0, n = Math.round(2 + Math.random() * 2 * scale); b < n; b++) {
-      const i = Math.floor(rand(npts * 0.15, npts * 0.7))
-      const bx = pts[i * 2], by = pts[i * 2 + 1], dir = Math.random() < 0.5 ? -1 : 1
-      const len = rand(0.12, 0.28) * AH, ang = rand(0.4, 1)
-      branches.push(displace(bx, by, bx + dir * Math.sin(ang) * len, by + Math.cos(ang) * len, len * 0.4, 4))
-    }
-    this.bolts.push({ pts, branches, age: 0, delay, pulses: strikePulses(0, flash ? 1 : 0.7), color, scale, flash })
+    if (t === 'SS') this.skyTint = 1
+    this.phase = 'landed'
+    this.phaseT = 0
   }
 
   private burstMotes(x: number, y: number, c: [number, number, number], n: number, speed: number) {
@@ -752,7 +880,6 @@ export class FishingEngine {
     this.drawSea(0)
     this.drawSeaGlow()
     this.drawSea(1)
-    if (this.phase === 'reeling') this.drawFish(true)
     this.drawRipples()
     if (this.phase !== 'leaping' && this.phase !== 'landed') this.drawBobber()
 
@@ -760,11 +887,17 @@ export class FishingEngine {
     this.drawRain(1)
     this.drawSea(2)
 
+    // 폭풍 — 앞에서 친 번개 색 잔광(구름 위쪽) → 장면을 어둡게 덮기 → 그 위로 번개 · 물고기
+    this.drawAfterglows()
+    if (this.dimK > 0.01) { ctx.fillStyle = `rgba(4, 5, 10, ${this.dimK})`; ctx.fillRect(0, 0, AW, AH) }
+    if (this.reduced && this.fillK > 0.01) this.drawFill()
+
     if (this.phase === 'leaping' || this.phase === 'landed') {
       this.drawRays()
       this.drawFish(false)
     }
     for (const b of this.bolts) this.drawBolt(b)
+    for (const e of this.embers) this.pixelBolt(e.pts, 1 - e.t / e.life, e.c, 1)
     this.drawMotes()
     this.drawRain(2)
 
@@ -772,6 +905,13 @@ export class FishingEngine {
     ctx.setTransform(unit, 0, 0, unit, 0, 0)
     const flash = this.reduced ? 0 : clamp01(v * (this.tier === 'SS' ? 0.55 : 0.4))
     if (flash > 0.01) this.fillLight(`rgba(${this.tier === 'SS' ? '255, 214, 200' : '255, 240, 210'}, ${flash})`, 0, 0, AW, AH)
+    // 등급 공개 섬광 — 찌에서 터지는 빛 + 화면 전체가 그 색으로 번쩍 (움직임 줄이기면 약하게, 색은 그대로 알 수 있게)
+    if (this.waveT >= 0) this.drawWave(this.waveT)
+    if (this.revealV > 0.01) {
+      const rv = this.revealV, c = this.revealC.join(', ')
+      this.glowAt(this.bobberX, this.bobberY, AH * 0.6, `rgba(${c}, ${rv * 0.6})`)
+      if (this.revealPow > 0) this.fillLight(`rgba(${c}, ${rv * this.revealPow})`, 0, 0, AW, AH)
+    }
     const vg = ctx.createRadialGradient(AW / 2, AH * 0.55, Math.min(AW, AH) * 0.35, AW / 2, AH * 0.55, Math.max(AW, AH) * 0.75)
     vg.addColorStop(0, 'rgba(8, 9, 12, 0)')
     vg.addColorStop(1, 'rgba(8, 9, 12, 0.55)')
@@ -811,7 +951,42 @@ export class FishingEngine {
     ctx.globalCompositeOperation = 'source-over'
   }
 
+  // A 섬광 — 화면 가운데에서 보라 빛이 원으로 퍼져 화면을 한 번 꽉 채우고 사라진다.
+  // 퍼지는 동안은 밝은 테두리 고리 + 안쪽 은은한 빛, 다 차면 화면 전체가 보라로 번쩍했다가 빠진다
+  private drawWave(t: number) {
+    const { ctx, AW, AH } = this
+    const c = rgb('A').join(', ')
+    const cx = AW / 2, cy = AH / 2, full = Math.hypot(AW, AH) / 2 + 4
+    const power = this.reduced ? 0.45 : 1
+    const grow = clamp01(t / WAVE_GROW)
+    const fade = t <= WAVE_GROW ? 1 : 1 - easeOut(clamp01((t - WAVE_GROW) / WAVE_FADE))
+    const r = Math.max(1, easeOut(grow) * full)
+    ctx.globalCompositeOperation = 'lighter'
+    // 안쪽 — 가운데는 옅고 테두리로 갈수록 진하게
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+    g.addColorStop(0, `rgba(${c}, ${0.18 * fade * power})`)
+    g.addColorStop(Math.max(0, 1 - 10 / r), `rgba(${c}, ${0.32 * fade * power})`)
+    g.addColorStop(Math.max(0, 1 - 3 / r), `rgba(230, 210, 255, ${(grow < 1 ? 0.75 : 0.3) * fade * power})`)
+    g.addColorStop(1, `rgba(${c}, 0)`)
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.fill()
+    // 다 찬 순간 화면 전체 번쩍
+    if (grow >= 1) {
+      ctx.fillStyle = `rgba(${c}, ${0.38 * fade * power})`
+      ctx.fillRect(0, 0, AW, AH)
+    }
+    ctx.globalCompositeOperation = 'source-over'
+  }
+
+  // 지금 빛 색 — 공개 전엔 중립, 공개 뒤엔 등급 색 (승급이면 이전 색에서 섞여 바뀐다)
+  private glowRGB(): [number, number, number] {
+    return this.hidden ? NEUTRAL_RGB : rgb(this.glowTier)
+  }
+
   private glowColor(alpha: number) {
+    if (this.hidden) return `rgba(${NEUTRAL_RGB.join(', ')}, ${alpha})`
     const a = rgb(this.glowFrom), b = rgb(this.glowTier), t = this.glowMix
     return `rgba(${Math.round(a[0] + (b[0] - a[0]) * t)}, ${Math.round(a[1] + (b[1] - a[1]) * t)}, ${Math.round(a[2] + (b[2] - a[2]) * t)}, ${alpha})`
   }
@@ -846,7 +1021,7 @@ export class FishingEngine {
     if (this.glow < 0.01 || this.phase === 'idle') return
     const pulse = 0.82 + Math.sin(this.time * (this.phase === 'reeling' ? 11 : 4.5)) * 0.18
     const I = this.glow * pulse
-    const big = this.tier === 'SS' && this.phase === 'reeling' ? 1.4 : 1
+    const big = 1
     const x = this.bobberX, y = this.seaY() + 4
     this.glowAt(x, y, this.AH * 0.26 * big, this.glowColor(0.42 * I))
     this.glowAt(x, y, this.AH * 0.1 * big, this.glowColor(0.6 * I))
@@ -1013,9 +1188,54 @@ export class FishingEngine {
       this.glowAt(this.fishX, this.fishY, r, `rgba(${c}, ${this.tier === 'C' ? 0.22 : 0.4})`)
       this.glowAt(this.fishX, this.fishY, r * 0.45, `rgba(${c}, 0.3)`)
     }
+    // 등급 색 테두리 빛 — 같은 그림을 등급 색 실루엣으로 상하좌우 1픽셀씩 밀어 깐다
+    const ol = !underCloud ? this.outline(this.tier, sp) : null
+    if (ol) {
+      ctx.globalAlpha = 0.85 + Math.sin(this.time * 6) * 0.15
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ctx.drawImage(ol, frame * fw, 0, fw, fh, x + dx, y + dy, fw, fh)
+    }
     ctx.globalAlpha = underCloud ? 0.3 + this.fishK * 0.3 : 1
     ctx.drawImage(sp.img, frame * fw, 0, fw, fh, x, y, fw, fh)
     ctx.globalAlpha = 1
+  }
+
+  private outline(tier: FishingTier, sp: LoadedSprite) {
+    let c = this.outlines[tier]
+    if (!c) {
+      c = document.createElement('canvas')
+      c.width = sp.img.width
+      c.height = sp.img.height
+      const g = c.getContext('2d')!
+      g.drawImage(sp.img, 0, 0)
+      g.globalCompositeOperation = 'source-in'
+      g.fillStyle = TIER_STYLE[tier].color
+      g.fillRect(0, 0, c.width, c.height)
+      this.outlines[tier] = c
+    }
+    return c
+  }
+
+  // 잔광 — 번개가 시작된 구름 자리에 그 색 빛이 은은하게 남는다 (몇 단계까지 올라왔는지 보인다)
+  private drawAfterglows() {
+    for (const a of this.afterglows) {
+      const c = a.c.join(', ')
+      this.glowAt(a.x, a.y, this.AH * 0.32, `rgba(${c}, ${0.42 * a.v})`)
+      this.glowAt(a.x, a.y, this.AH * 0.12, `rgba(${c}, ${0.5 * a.v})`)
+    }
+  }
+
+  // 움직임 줄이기 — 섬광 대신 등급 색이 화면 아래에서 위로 부드럽게 차오른다
+  private drawFill() {
+    const { ctx, AW, AH } = this
+    const c = this.fillC.map(Math.round).join(', ')
+    const top = AH * (1 - this.fillK)
+    const g = ctx.createLinearGradient(0, AH, 0, top)
+    g.addColorStop(0, `rgba(${c}, ${0.55 * this.fillK})`)
+    g.addColorStop(1, `rgba(${c}, 0)`)
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.fillStyle = g
+    ctx.fillRect(0, top, AW, AH - top)
+    ctx.globalCompositeOperation = 'source-over'
   }
 
   private drawRays() {
@@ -1082,10 +1302,9 @@ export class FishingEngine {
     const reveal = leader ? clamp01(age / LEADER_S) : 1
     const I = leader ? 0.55 : clamp01(pulseValue(b.pulses, age) + Math.exp(-(age - LEADER_S) / 0.3) * 0.25)
     if (I < 0.01) return
-    const w = b.scale >= 1 ? 2 : 1
-    this.pixelBolt(b.pts, I, b.color, w, reveal)
+    this.pixelBolt(b.pts, I, b.color, b.w, reveal)
     for (const br of b.branches) this.pixelBolt(br, I * 0.6, b.color, 1, reveal)
-    if (!leader) this.glowAt(this.fishX, this.fishY, this.AH * 0.3 * b.scale, `rgba(${b.color[0]}, ${b.color[1]}, ${b.color[2]}, ${I * 0.35})`)
+    if (!leader) this.glowAt(b.tx, b.ty, this.AH * 0.3 * b.scale, `rgba(${b.color[0]}, ${b.color[1]}, ${b.color[2]}, ${I * 0.35})`)
   }
 
   private drawMotes() {

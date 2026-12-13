@@ -5,7 +5,7 @@
 import { burst, playThunder, startAmbience as startBed, tone } from './lightningSound'
 import type { FishingTier } from './fishing'
 
-export { setMuted, stopAmbience, playThunder } from './lightningSound'
+export { setMuted, stopAmbience, playThunder, hush, setTensionAudio } from './lightningSound'
 
 // 배경 — 비 대신 초저녁 산들바람 (낮게 깔리는 바람 + 아주 옅은 바람결)
 export function startAmbience() {
@@ -32,17 +32,27 @@ export function playNibble() {
   tone('triangle', 880, 0, 0.06, 0.12, 660)
 }
 
-// 승급 — 빛 색이 바뀔 때 반짝 올라가는 소리
-export function playUpgrade() {
-  ;[784, 988, 1319].forEach((f, i) => tone('triangle', f, i * 0.05, 0.16, 0.1))
-  burst('white', 'highpass', 4000, 7000, 0, 0.18, 0.08)
+// 릴 감기 한 칸 — 따각 (등급을 감추려고 모든 등급이 같은 소리)
+export function playReelTick() {
+  tone('square', 1250, 0, 0.025, 0.04)
 }
 
-// 릴 감기 한 칸 — 따각 (높은 등급일수록 낮고 묵직하게)
-export function playReelTick(tier: FishingTier) {
-  const base = { C: 1500, B: 1300, A: 1100, S: 900, SS: 700 }[tier]
-  tone('square', base, 0, 0.025, 0.04)
-  if (tier === 'S' || tier === 'SS') tone('sine', 70, 0, 0.08, 0.12)
+// 단계별 번개 (중간) — 단계가 오를수록 빠직이 날카롭고 우르릉이 크고, 위에 얹는 음이 한 칸씩 올라간다
+export function playLadderStrike(step: number) {
+  const k = Math.max(0, Math.min(3, step))
+  burst('white', 'highpass', 1800 + k * 500, 900, 0, 0.16 + k * 0.02, 0.32 + k * 0.14)
+  burst('brown', 'lowpass', 500 + k * 260, 90, 0.02, 0.8 + k * 0.25, 0.42 + k * 0.2)
+  tone('sine', 62 - k * 4, 0, 0.35, 0.22 + k * 0.08, 38)
+  tone('triangle', [523, 659, 784, 988][k], 0, 0.22, 0.07 + k * 0.02)
+}
+
+// 마지막 번개 — 가장 큰 천둥 (높은 등급일수록 더 크고 길게)
+export function playFinalStrike(tier: FishingTier) {
+  const i = ['C', 'B', 'A', 'S', 'SS'].indexOf(tier)
+  burst('white', 'highpass', 2600, 1000, 0, 0.26, 0.8 + i * 0.15)
+  burst('brown', 'lowpass', 1300 + i * 300, 80, 0.01, 1.4 + i * 0.35, 1.0 + i * 0.2)
+  tone('sine', 48, 0, 0.9 + i * 0.15, 0.45 + i * 0.08, 28)
+  if (i >= 3) burst('white', 'bandpass', 5200, 2400, 0.05, 0.5, 0.12)   // S · SS — 자글자글 남는 전기
 }
 
 // 낚아 올림 — 등급별 마무리 소리 (S 이상은 번개 소리가 따로 난다)
@@ -57,10 +67,4 @@ export function playCatch(tier: FishingTier) {
   }
   notes[tier].forEach((f, i) => tone('triangle', f, 0.12 + i * 0.07, 0.3, tier === 'SS' ? 0.13 : 0.1))
   if (tier === 'SS') notes.SS.forEach((f, i) => tone('sine', f / 2, 0.12 + i * 0.07, 0.6, 0.05))
-}
-
-// 등급 번개 — A는 작은 빠직, S · SS는 바로 옆 천둥
-export function playStrike(tier: FishingTier) {
-  if (tier === 'A') { burst('white', 'highpass', 2600, 1200, 0, 0.14, 0.35); return }
-  playThunder(1)
 }

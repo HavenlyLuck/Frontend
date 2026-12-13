@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowClockwiseIcon, FastForwardIcon, FishSimpleIcon, SpeakerHighIcon, SpeakerSlashIcon } from '@phosphor-icons/react'
+import { ArrowClockwiseIcon, FastForwardIcon, FishSimpleIcon, SpeakerHighIcon, SpeakerSlashIcon, XIcon } from '@phosphor-icons/react'
+import EmojiIcon, { type EmojiIconName } from '@/components/EmojiIcon'
 import { ApiError, completePayment, getMyProfile } from '@/lib/api'
 import { getValidSession, promptSignup } from '@/lib/auth'
 import { DEFAULT_AVATAR } from '@/lib/avatar/compose'
@@ -14,22 +15,35 @@ import { PaymentWindowError, payWithCard, paymentFailureMessage } from '@/lib/pa
 import {
   REEL_MS, TIER_ORDER, TIER_STYLE, castWithoutCard, formatPercent, getCastByPayment, getFishingConfig,
   getUnrevealedCast, markCastRevealed,
-  type FishingCastResult, type FishingConfig, type FishingPayMethod, type FishingTier,
+  type FishingCastResult, type FishingConfig, type FishingPayMethod, type FishingRewardKind, type FishingTier, type FishingTierInfo,
 } from '@/lib/fishing'
 import { loadFishSprites, type SpriteInfo } from '@/lib/fishingSprites'
 import {
-  playCast, playCatch, playNibble, playPlop, playReelTick, playStrike, playThunder, playUpgrade,
+  hush, playCast, playCatch, playFinalStrike, playLadderStrike, playNibble, playPlop, playReelTick, playThunder, setTensionAudio,
   setMuted, startAmbience, stopAmbience,
 } from '@/lib/fishingSound'
 import FishSprite from './FishSprite'
 import { FISHING_LEGEND_EVENT } from '@/components/FishingLegendBanner'
 import { FishingEngine } from './fishingEngine'
 
+// 상품 종류 아이콘 (사진 없는 상품) — 번개 피하기와 같은 그림
+const PRIZE_ICON: Record<FishingRewardKind, EmojiIconName> = { point: 'rice', ticket: 'ssal-ticket', goods: 'box' }
+
+// Cloudinary 사진은 주소에 크기를 넣어 작게 받는다 (목록 썸네일 · 크게 보기)
+function thumbUrl(url: string, w = 96) {
+  return url.includes('/image/upload/') ? url.replace('/image/upload/', `/image/upload/w_${w},h_${w},c_fill,f_auto,q_auto/`) : url
+}
+function largeUrl(url: string) {
+  return url.includes('/image/upload/') ? url.replace('/image/upload/', '/image/upload/w_900,f_auto,q_auto/') : url
+}
+
 /*
  * 구름 낚시 — 쌀포인트 1,000P(서버 설정에 따라 카드 1,000원 · 응모권)로 한 번 던진다. 결제가 확인되는 순간 서버가 등급을 정하고 보상까지 지급한다.
  * 이 화면은 서버가 준 결과를 연출만 한다: 던지기(0.6초) → 기다림(찌 흔들림 · 구름 속 빛) → 릴 감기 → 낚아 올리기.
- *   승급 연출(tease): 서버가 정해 준 판만, 처음엔 B 색 빛이었다가 진짜 등급 색으로 바뀐다 — 언제나 위로만.
- *   C · B · A는 두 번째 판부터 건너뛸 수 있고, S 이상은 끝까지 보여준다.
+ *   기다림 · 릴 감기는 모든 등급이 같은 모습 · 같은 길이 · 같은 소리(중립 빛)다. 등급은 그 뒤 "단계별 승급 번개"로 드러난다:
+ *   살짝 어두워짐 → 아래 등급부터 번개(흰 → 파랑 → 보라 → 황금) → 정적 → 결과 등급 색의 마지막 번개에 물고기가 튀어 오른다
+ *   (fishingEngine.ts storm). 번개는 언제나 실제 등급까지만 친다. 서버의 tease 값은 이제 연출에 쓰지 않는다.
+ *   연출 중 화면을 누르면(또는 건너뛰기) 바로 마지막 번개 + 결과 카드로 넘어간다.
  *
  * 결제와 지급은 한 번만: 카드 결제는 payment_id(서버가 만든 결제 번호)가 중복 방지 키다.
  *   - PC: 결제 팝업이 끝나면 바로 결과를 받아 연출
@@ -39,17 +53,38 @@ import { FishingEngine } from './fishingEngine'
  * 버튼은 화면이 준비된 뒤(React 연결 + 설정 불러옴)에만 그린다 — 그 전에 보이는 버튼은 눌러도 반응이 없어 "첫 클릭이 안 먹는"
  * 문제가 생긴다 (번개 피하기에서 겪은 문제). 누르면 바로 ref로 잠그고 "처리 중"으로 바꾼다.
  *
- * 개발용 미리보기: 개발 서버에서 ?debugTier=SS (S · A · B · C) — &tease=1 이면 승급 연출. 결제 · 서버 없이 연출만.
+ * 개발용 미리보기: 개발 서버에서 ?debugTier=SS (S · A · B · C) — &ladder=0 이면 마지막 번개 한 번만. 결제 · 서버 없이 연출만.
  */
 
-type Phase = 'loading' | 'idle' | 'paying' | 'casting' | 'waiting' | 'reeling' | 'landing' | 'result'
+type Phase = 'loading' | 'idle' | 'paying' | 'casting' | 'waiting' | 'reeling' | 'storm' | 'landing' | 'result'
 
 const SOUND_KEY = 'fishing-sound'
-const REVEALS_KEY = 'fishing-reveals'         // 연출을 끝까지 본 횟수 — 두 번째 판부터 건너뛰기
 const POINT_KEY = 'fishing-point-key'         // 쌀포인트 · 응모권 결제 중복 방지 키 (응답을 받으면 지운다)
-const HOLD_MS: Record<FishingTier, number> = { C: 450, B: 550, A: 900, S: 1700, SS: 2900 }   // 낚아 올린 뒤 연출 시간
-const SKIPPABLE: FishingTier[] = ['C', 'B', 'A']
+const HOLD_MS: Record<FishingTier, number> = { C: 250, B: 300, A: 450, S: 900, SS: 1300 }   // 물고기가 나온 뒤 결과 카드까지 (S · SS는 한 박자 더)
 const DEV = process.env.NODE_ENV === 'development'
+// TODO(임시): 등급별 데모 버튼 — 확인이 끝나면 이 값과 아래 'fs-demo' 블록, demoCast를 지운다. 개발 서버에서만 보인다
+const FISHING_DEMO = DEV
+
+// TODO(임시): 데모 확인용 — 번개 이벤트 시각을 window.__fishingStorm에 남긴다 (개발 서버에서만)
+function demoLog(type: string, tier?: FishingTier) {
+  if (!FISHING_DEMO) return
+  const w = window as unknown as { __fishingStorm?: { type: string; tier?: FishingTier; at: number }[] }
+  ;(w.__fishingStorm ??= []).push({ type, tier, at: performance.now() })
+}
+
+// 결제 · 서버 없이 그 등급 연출만 보는 가짜 결과 (개발용 미리보기 · 데모 버튼). 이름 · 상품은 설정에 있으면 그대로 쓴다
+function demoCast(tier: FishingTier, cfg: FishingConfig | null): FishingCastResult {
+  const info = cfg?.tiers.find(t => t.tier === tier)
+  return {
+    cast_id: -1, payment_id: null, pay_method: 'card', tier,
+    fish_name: info?.fish_name ?? { SS: '운룡', S: '황금 번개어', A: '천둥 잉어', B: '빗방울 붕어', C: '구름 송사리' }[tier],
+    reward_kind: info?.reward_kind ?? (tier === 'C' ? 'point' : tier === 'A' || tier === 'B' ? 'ticket' : 'goods'),
+    reward_amount: info?.reward_amount ?? (tier === 'C' ? 1000 : tier === 'A' ? 2 : 1),
+    reward_name: info?.reward_name ?? { SS: '루피 피규어', S: '피규어', A: '쌀 응모권 2장', B: '쌀 응모권 1장', C: '쌀포인트 1,000P' }[tier],
+    reward_image_url: info?.reward_image_url ?? null, tease: false,
+    pity: false, created_at: new Date().toISOString(), revealed: false,
+  }
+}
 
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
@@ -81,8 +116,7 @@ export default function FishingPage() {
   const [note, setNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sound, setSound] = useState(true)
-  const [canSkip, setCanSkip] = useState(false)
-  const [skipHint, setSkipHint] = useState(false)
+  const [zoom, setZoom] = useState<FishingTierInfo | null>(null)   // 크게 보는 상품 사진
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<FishingEngine | null>(null)
@@ -107,6 +141,14 @@ export default function FishingPage() {
   }
 
   // 장면 엔진
+  // 상품 사진 크게 보기 — Esc로 닫는다
+  useEffect(() => {
+    if (!zoom) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setZoom(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [zoom])
+
   useEffect(() => {
     mounted.current = true
     const canvas = canvasRef.current
@@ -115,7 +157,14 @@ export default function FishingPage() {
     const engine = new FishingEngine(canvas, { reducedMotion: reduced })
     engine.setAvatar(avatarToDataUrl(DEFAULT_AVATAR))
     engine.setThunderHandler(near => sfx(() => playThunder(near)))
-    engine.setStrikeHandler(tier => sfx(() => playStrike(tier)))
+    // 단계별 번개 소리 — 정적(hush)은 효과음 설정과 상관없이 꼭 되돌려야 해서 직접 부른다
+    engine.setStormHandler(e => {
+      demoLog(e.type, 'tier' in e ? e.tier : undefined)
+      if (e.type === 'dim') sfx(() => setTensionAudio(0.5))
+      else if (e.type === 'bolt') sfx(() => playLadderStrike(e.step))
+      else if (e.type === 'hush') sfx(() => hush(true))
+      else { hush(false); setTensionAudio(0); sfx(() => { playFinalStrike(e.tier); playCatch(e.tier) }) }
+    })
     engine.start()
     engineRef.current = engine
     loadFishSprites().then(s => {
@@ -140,18 +189,15 @@ export default function FishingPage() {
   }, [])
 
   // ── 한 판 연출 (서버가 준 결과대로) ──
-  const play = useCallback(async (c: FishingCastResult, fromNote?: string) => {
+  const play = useCallback(async (c: FishingCastResult, fromNote?: string, ladder = true) => {
     const engine = engineRef.current
     if (!engine || !mounted.current) return
     playingTier.current = c.tier
     setResult(null)
     setError(null)
     setNote(fromNote ?? null)
-    setSkipHint(false)
-    const reveals = Number(localStorage.getItem(REVEALS_KEY) || '0')
-    setCanSkip(reveals >= 1)
-
     let skipped = false
+    let landed = false
     const skipP = new Promise<void>(resolve => { skipRef.current = () => { skipped = true; resolve() } })
     const step = (p: Promise<void>) => Promise.race([p, skipP])
     const ticks: ReturnType<typeof setInterval>[] = []
@@ -166,22 +212,24 @@ export default function FishingPage() {
 
       setPhase('waiting')
       const waitMs = 1000 + Math.random() * 500
-      const shown: FishingTier = c.tease ? 'B' : c.tier     // 승급 연출이면 처음엔 B 색 — 언제나 위로만 바뀐다
       timers.push(setTimeout(() => sfx(playNibble), waitMs * 0.45))
-      if (c.tease) timers.push(setTimeout(() => { if (!skipped) { engine.upgrade(c.tier); sfx(playUpgrade) } }, waitMs * 0.78))
-      await step(engine.wait(shown, waitMs))
+      await step(engine.wait(waitMs))
       if (skipped || !mounted.current) return
 
+      // 릴 감기 — 모든 등급이 같다
       setPhase('reeling')
-      ticks.push(setInterval(() => sfx(() => playReelTick(c.tier)), c.tier === 'SS' || c.tier === 'S' ? 140 : 100))
-      await step(engine.reel(c.tier, REEL_MS[c.tier]))
+      ticks.push(setInterval(() => sfx(playReelTick), 110))
+      await step(engine.reel(REEL_MS))
       ticks.forEach(clearInterval)
       if (skipped || !mounted.current) return
 
-      setPhase('landing')
-      sfx(() => playCatch(c.tier))
-      await step(engine.land(c.tier))
+      // 단계별 승급 번개 → 물고기 등장
+      setPhase('storm')
+      await step(engine.storm(c.tier, ladder))
       if (skipped || !mounted.current) return
+      landed = true
+      demoLog('landed', c.tier)
+      setPhase('landing')
       await step(wait(HOLD_MS[c.tier]))
     } finally {
       ticks.forEach(clearInterval)
@@ -189,10 +237,11 @@ export default function FishingPage() {
       skipRef.current = null
       playingTier.current = null
       if (mounted.current) {
-        if (skipped) engine.skipTo(c.tier)
+        if (skipped && !landed) engine.skipTo(c.tier)   // 남은 번개를 건너뛰고 마지막 번개 + 물고기
+        hush(false)
+        setTensionAudio(0)
         setResult(c)
         setPhase('result')
-        localStorage.setItem(REVEALS_KEY, String(reveals + 1))
         notifyPointsUpdated()
         notifyStorageUpdated()
         // SS면 사이트 전체 띠 공지 (components/FishingLegendBanner) — 서버는 연출을 본 뒤에만 공지하므로 확인 처리 후에 알린다
@@ -246,15 +295,7 @@ export default function FishingPage() {
       // 개발용 미리보기 — 결제 · 서버 없이 그 등급 연출만
       if (debugTier && TIER_ORDER.includes(debugTier)) {
         await wait(500)
-        play({
-          cast_id: -1, payment_id: null, pay_method: 'card', tier: debugTier,
-          fish_name: { SS: '운룡', S: '황금 번개어', A: '천둥 잉어', B: '빗방울 붕어', C: '구름 송사리' }[debugTier],
-          reward_kind: debugTier === 'C' ? 'point' : debugTier === 'A' || debugTier === 'B' ? 'ticket' : 'goods',
-          reward_amount: debugTier === 'C' ? 1000 : debugTier === 'A' ? 2 : 1,
-          reward_name: { SS: '루피 피규어', S: '피규어', A: '쌀 응모권 2장', B: '쌀 응모권 1장', C: '쌀포인트 1,000P' }[debugTier],
-          reward_image_url: null, tease: params.get('tease') === '1' && ['SS', 'S', 'A'].includes(debugTier),
-          pity: false, created_at: new Date().toISOString(), revealed: false,
-        }, '개발용 미리보기예요 (결제 · 지급 없음)')
+        play(demoCast(debugTier, null), '개발용 미리보기예요 (결제 · 지급 없음)', params.get('ladder') !== '0')
         return
       }
       if (!session) return
@@ -346,10 +387,9 @@ export default function FishingPage() {
   const castWith = (m: FishingPayMethod | undefined) => (m === 'card' ? castCard() : m ? castOther(m) : undefined)
   const costLabel = (m: FishingPayMethod) => (m === 'card' ? `${price.toLocaleString()}원` : m === 'point' ? `${price.toLocaleString()}P` : `응모권 ${config?.ticket_price ?? 1}장`)
 
+  // 건너뛰기 — 연출 중 언제든 (화면을 눌러도 된다): 바로 마지막 번개 + 결과 카드
   const skip = () => {
-    const tier = playingTier.current
-    if (!tier) return
-    if (!SKIPPABLE.includes(tier)) { setSkipHint(true); return }   // 큰 물고기는 끝까지
+    if (!playingTier.current) return
     skipRef.current?.()
   }
 
@@ -369,7 +409,8 @@ export default function FishingPage() {
     if (next) turnOnAudio()
   }
 
-  const animating = phase === 'casting' || phase === 'waiting' || phase === 'reeling' || phase === 'landing'
+  const animating = phase === 'casting' || phase === 'waiting' || phase === 'reeling' || phase === 'storm' || phase === 'landing'
+  const [demoLadder, setDemoLadder] = useState(true)   // TODO(임시): 데모 버튼 — 끄면 마지막 번개 한 번만
   const ready = phase !== 'loading'
   const open = config?.open !== false
   const price = config?.price ?? 1000
@@ -383,7 +424,10 @@ export default function FishingPage() {
       </div>
 
       <div className="fs-layout">
-        <div className={`fs-stage${result ? ` is-${result.tier}` : ''}`}>
+        <div
+          className={`fs-stage${result ? ` is-${result.tier}` : ''}${animating && phase !== 'landing' ? ' is-skippable' : ''}`}
+          onClick={e => { if (animating && phase !== 'landing' && !(e.target as HTMLElement).closest('button')) skip() }}
+        >
           <canvas ref={canvasRef} className="fs-canvas" aria-hidden="true" />
 
           <div className="fs-hud">
@@ -399,12 +443,10 @@ export default function FishingPage() {
             {sound ? <SpeakerHighIcon size={16} weight="fill" /> : <SpeakerSlashIcon size={16} weight="fill" />}
           </button>
 
-          {animating && (
-            <div className="fs-caption" aria-live="polite">
-              {skipHint ? '엄청난 게 걸렸어요! 끝까지 지켜봐 주세요' : CAPTION[phase]}
-            </div>
+          {animating && CAPTION[phase] && (
+            <div className="fs-caption" aria-live="polite">{CAPTION[phase]}</div>
           )}
-          {animating && canSkip && phase !== 'landing' && (
+          {animating && phase !== 'landing' && (
             <button type="button" className="fs-skip" onClick={skip}>
               <FastForwardIcon size={14} weight="fill" /> 건너뛰기
             </button>
@@ -443,9 +485,19 @@ export default function FishingPage() {
                 </span>
                 <span className="fs-odd-text">
                   <b>{t.fish_name}</b>
-                  <small>{t.reward_name}</small>
+                  <span className="fs-odd-pct">{formatPercent(t.weight_ppm)}</span>
                 </span>
-                <span className="fs-odd-pct">{formatPercent(t.weight_ppm)}</span>
+                <span className="fs-odd-prize">
+                  {t.reward_image_url ? (
+                    <button type="button" className="lt-step-thumb" onClick={() => setZoom(t)} aria-label={`${t.reward_name} 사진 크게 보기`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={thumbUrl(t.reward_image_url)} alt="" width={64} height={64} loading="lazy" draggable={false} />
+                    </button>
+                  ) : (
+                    <span className="lt-step-thumb is-icon" aria-hidden="true"><EmojiIcon name={PRIZE_ICON[t.reward_kind]} /></span>
+                  )}
+                  <span className="fs-odd-prize-name" title={t.reward_name}>{t.reward_name}</span>
+                </span>
               </li>
             ))}
             {!config && <li className="fs-odd is-empty">불러오는 중…</li>}
@@ -488,6 +540,30 @@ export default function FishingPage() {
         {error && <div className="lt-error" role="alert" style={{ whiteSpace: 'pre-line' }}>{error}</div>}
       </div>
 
+      {/* TODO(임시): 등급별 데모 — 결제 · 지급 없이 그 물고기가 바로 나온다. 확인이 끝나면 블록째 지운다 */}
+      {FISHING_DEMO && ready && (
+        <div className="fs-demo">
+          <span className="fs-demo-label">데모</span>
+          {TIER_ORDER.slice().reverse().map(t => (
+            <button
+              key={t} type="button" className="fs-demo-btn" style={{ '--tier': TIER_STYLE[t].color } as React.CSSProperties}
+              disabled={phase === 'paying' || animating}
+              onClick={() => {
+                // 휴대폰에선 데모 버튼이 아래에 있어 낚시 화면이 밀려난다 — 화면 밖이면 장면이 멈추므로 먼저 보이게
+                canvasRef.current?.closest('.fs-stage')?.scrollIntoView({ block: 'center' })
+                engineRef.current?.reset()
+                play(demoCast(t, config), '데모예요 (결제 · 지급 없음)', demoLadder)
+              }}
+            >
+              {t}
+            </button>
+          ))}
+          <label className="fs-demo-tease">
+            <input type="checkbox" checked={demoLadder} onChange={e => setDemoLadder(e.target.checked)} /> 단계별 번개 (끄면 마지막 번개만)
+          </label>
+        </div>
+      )}
+
       {ready && open && (
         <div className="fs-notes">
           <ul className="fs-notice">
@@ -501,6 +577,19 @@ export default function FishingPage() {
         </div>
       )}
       </div>
+
+      {zoom?.reward_image_url && (
+        <div className="lt-zoom" role="dialog" aria-modal="true" aria-label={`${zoom.reward_name} 사진`} onClick={() => setZoom(null)}>
+          <figure className="lt-zoom-card" onClick={e => e.stopPropagation()}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={largeUrl(zoom.reward_image_url)} alt={zoom.reward_name} />
+            <figcaption><span>{zoom.fish_name}</span> {zoom.reward_name}</figcaption>
+            <button type="button" className="lt-zoom-close" onClick={() => setZoom(null)} aria-label="닫기" autoFocus>
+              <XIcon size={18} weight="bold" />
+            </button>
+          </figure>
+        </div>
+      )}
     </div>
   )
 }
