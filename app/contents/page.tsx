@@ -6,7 +6,7 @@ import { CrownIcon, FishSimpleIcon, LightningIcon, SparkleIcon, TrophyIcon } fro
 import PixelAvatar from "@/components/PixelAvatar";
 import { getCurrentContest, type ContestSeason } from "@/lib/avatarContest";
 import { getIdeaContest, type IdeaContestCurrent } from "@/lib/ideaContest";
-import { AVATAR_CONTEST_OPEN, FISHING_OPEN, LIGHTNING_OPEN } from "@/lib/features";
+import { AVATAR_CONTEST_OPEN, FISHING_OPEN, IDEA_CONTEST_OPEN, LIGHTNING_OPEN } from "@/lib/features";
 import { getFishingConfig, type FishingConfig } from "@/lib/fishing";
 
 // 아바타로 즐기는 컨텐츠 모음 — 앞으로 생길 컨텐츠도 여기에 카드로 추가한다
@@ -16,9 +16,10 @@ export default function ContentsPage() {
   const [fishing, setFishing] = useState<FishingConfig | null>(null);
 
   useEffect(() => {
-    getIdeaContest()
-      .then(setIdea)
-      .catch(() => {});
+    if (IDEA_CONTEST_OPEN)
+      getIdeaContest()
+        .then(setIdea)
+        .catch(() => {});
     if (FISHING_OPEN)
       getFishingConfig()
         .then(setFishing)
@@ -66,38 +67,60 @@ export default function ContentsPage() {
           </div>
         )}
 
-        <Link href="/contents/idea-contest" className="contents-card is-live">
-          <div className="contents-card-art">
-            {/* 검은 바탕 그림이라 screen으로 겹쳐 바탕을 지운다 */}
-            <img
-              src="/images/idea-contest.png"
-              alt=""
-              width={150}
-              height={150}
-              style={{ mixBlendMode: "screen", borderRadius: 0 }}
-            />
-          </div>
-          <div className="contents-card-body">
-            <span className="contents-badge is-live">매주 진행</span>
-            <div className="contents-card-title">
-              천운 아바타 아이디어 공모전
+        {IDEA_CONTEST_OPEN ? (
+          <Link href="/contents/idea-contest" className="contents-card is-live">
+            <div className="contents-card-art">
+              {/* 검은 바탕 그림이라 screen으로 겹쳐 바탕을 지운다 */}
+              <img
+                src="/images/idea-contest.png"
+                alt=""
+                width={150}
+                height={150}
+                style={{ mixBlendMode: "screen", borderRadius: 0 }}
+              />
             </div>
-            <div className="contents-card-desc">
-              여러분들의 아이디어를 실제로 구현해드립니다!
-              <br />
-              매주 3명을 뽑아{" "}
-              {idea?.prizes.length
-                ? idea.prizes.map(p => `${p.rank}등 ${!p.kind || p.kind === "ticket" ? `쌀 응모권 ${p.ssal_ticket}장` : p.name}`).join(", ")
-                : "상품"}
-              을 드려요.
-            </div>
-            {idea && (
-              <div className="contents-card-meta">
-                이번 주 응모 {idea.entries.length}개
+            <div className="contents-card-body">
+              <span className="contents-badge is-live">매주 진행</span>
+              <div className="contents-card-title">
+                천운 아바타 아이디어 공모전
               </div>
-            )}
+              <div className="contents-card-desc">
+                여러분들의 아이디어를 실제로 구현해드립니다!
+                <br />
+                매주 3명을 뽑아{" "}
+                {idea?.prizes.length
+                  ? idea.prizes.map(p => `${p.rank}등 ${!p.kind || p.kind === "ticket" ? `쌀 응모권 ${p.ssal_ticket}장` : p.name}`).join(", ")
+                  : "상품"}
+                을 드려요.
+              </div>
+              {idea && (
+                <div className="contents-card-meta">
+                  이번 주 응모 {idea.entries.length}개
+                </div>
+              )}
+            </div>
+          </Link>
+        ) : (
+          <div className="contents-card is-soon" aria-disabled="true">
+            <div className="contents-card-art">
+              {/* 검은 바탕 그림이라 screen으로 겹쳐 바탕을 지운다 */}
+              <img
+                src="/images/idea-contest.png"
+                alt=""
+                width={150}
+                height={150}
+                style={{ mixBlendMode: "screen", borderRadius: 0 }}
+              />
+            </div>
+            <div className="contents-card-body">
+              <span className="contents-badge">COMING SOON</span>
+              <div className="contents-card-title">천운 아바타 아이디어 공모전</div>
+              <div className="contents-card-desc">
+                더 재미있게 새단장하고 있어요. 조금만 기다려 주세요!
+              </div>
+            </div>
           </div>
-        </Link>
+        )}
 
         {FISHING_OPEN ? (
           <Link href="/contents/fishing" className="contents-card is-live">
