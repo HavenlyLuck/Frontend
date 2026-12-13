@@ -19,8 +19,6 @@ export default function AvatarContestLayout({ children }: { children: React.Reac
         <div className="title">아바타 자랑 대회는 준비 중이에요</div>
         <div className="desc">
           내 캐릭터를 뽐내고 투표받는 대회를 준비하고 있어요.
-          <br />
-          그동안 아바타 아이디어 공모전에 참여해 보세요!
         </div>
       </div>
     </div>
