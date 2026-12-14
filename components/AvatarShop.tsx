@@ -276,7 +276,9 @@ export default function AvatarShop() {
 
             <div className="ticket-count" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ flexShrink: 0, width: 64, height: 64, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                <PixelAvatar config={withItem(DEFAULT_AVATAR, buyTarget.slot, buyTarget.id)} size={56} alt={buyTarget.name} />
+                {buyTarget.slot === 'held'
+                  ? <AvatarItemPreview config={withItem(DEFAULT_AVATAR, buyTarget.slot, buyTarget.id)} slot="held" size={56} alt={buyTarget.name} /> /* 네잎클로버처럼 떠 있는 소품은 소품만 */
+                  : <PixelAvatar config={withItem(DEFAULT_AVATAR, buyTarget.slot, buyTarget.id)} size={56} alt={buyTarget.name} />}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>{buyTarget.name}</div>

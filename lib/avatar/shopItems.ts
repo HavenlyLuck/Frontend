@@ -189,6 +189,22 @@ export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
     slot: 'held',
     ideaBy: '뽀*',
   },
+  // 아이디어 공모전 11월 5주차 1등 — 네잎클로버. 캐릭터 방에서는 시안 그림 그대로 머리 옆에 크게 떠서 금빛 별과 반짝이고(floatingItems.ts), 아바타 그림만 쓰는 곳(낚시·추첨 영상)은 머리 위 작은 그림(hdExtra.ts)
+  {
+    id: 'held-clover',
+    name: '행운의 네잎클로버',
+    price: 2000,
+    slot: 'held',
+    ideaBy: '아***드',
+  },
+  // 2등 — 오른팔을 뻗어 큰 도토리에 손을 얹는다. 발판 자리까지 내려와서 compose.ts NO_STRIP_ITEMS에도 적는다
+  {
+    id: 'held-acorn',
+    name: '토끼의 도토리',
+    price: 2000,
+    slot: 'held',
+    ideaBy: '거**프',
+  },
   {
     id: 'bg-night',
     name: '달빛 밤하늘',
@@ -209,6 +225,15 @@ export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
     price: 5000,
     slot: 'background',
     room: 'park',
+  },
+  // 아이디어 공모전 11월 5주차 3등 — 핑크빛 노을과 바다 (그림 파일 + 물결 움직임, rooms.ts)
+  {
+    id: 'bg-sunset-sea',
+    name: '노을진 바다',
+    price: 5000,
+    slot: 'background',
+    room: 'sunset',
+    ideaBy: 'D***Y',
   },
   {
     id: 'top-neko-hoodie',

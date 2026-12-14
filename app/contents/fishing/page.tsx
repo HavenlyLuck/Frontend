@@ -13,7 +13,7 @@ import { notifyPointsUpdated, useMyPoints } from '@/hooks/useMyPoints'
 import { notifyStorageUpdated } from '@/lib/storage'
 import { PaymentWindowError, payWithCard, paymentFailureMessage } from '@/lib/payment'
 import {
-  REEL_MS, TIER_ORDER, TIER_STYLE, castWithoutCard, formatPercent, getCastByPayment, getFishingConfig,
+  CATCH_LINE, REEL_MS, TIER_ORDER, TIER_STYLE, castWithoutCard, formatPercent, getCastByPayment, getFishingConfig,
   getUnrevealedCast, markCastRevealed,
   type FishingCastResult, type FishingConfig, type FishingPayMethod, type FishingRewardKind, type FishingTier, type FishingTierInfo,
 } from '@/lib/fishing'
@@ -77,7 +77,7 @@ function demoCast(tier: FishingTier, cfg: FishingConfig | null): FishingCastResu
   const info = cfg?.tiers.find(t => t.tier === tier)
   return {
     cast_id: -1, payment_id: null, pay_method: 'card', tier,
-    fish_name: info?.fish_name ?? { SS: '운룡', S: '황금 번개어', A: '천둥 잉어', B: '빗방울 붕어', C: '구름 송사리' }[tier],
+    fish_name: info?.fish_name ?? { SS: '운룡', S: '내려가던 번개', A: '스카이다이빙 중이던 아저씨', B: '길 잃은 비둘기', C: '누군가 놓쳐버린 풍선' }[tier],
     reward_kind: info?.reward_kind ?? (tier === 'C' ? 'point' : tier === 'A' || tier === 'B' ? 'ticket' : 'goods'),
     reward_amount: info?.reward_amount ?? (tier === 'C' ? 1000 : tier === 'A' ? 2 : 1),
     reward_name: info?.reward_name ?? { SS: '루피 피규어', S: '피규어', A: '쌀 응모권 2장', B: '쌀 응모권 1장', C: '쌀포인트 1,000P' }[tier],
@@ -457,6 +457,7 @@ export default function FishingPage() {
               <span className="fs-result-tier">{result.tier}</span>
               {sprites[result.tier] && <FishSprite sprite={sprites[result.tier]!} scale={result.tier === 'SS' ? 2 : 3} />}
               <div className="fs-result-fish">{result.fish_name}</div>
+              <div className="fs-result-line">{CATCH_LINE[result.tier]}</div>
               <div className="fs-result-reward">{result.reward_name}{result.pity && <em> · 천장 보상</em>}</div>
               <div className="fs-result-note">
                 {result.cast_id > 0 ? rewardNote(result) : '미리보기라 실제로 지급되지 않아요'}
@@ -475,13 +476,13 @@ export default function FishingPage() {
         </div>
 
         <aside className="fs-side">
-          <h2 className="fs-side-title">물고기와 확률</h2>
+          <h2 className="fs-side-title">낚이는 것과 확률</h2>
           <ol className="fs-odds">
             {(config?.tiers ?? []).map(t => (
               <li key={t.tier} className={`fs-odd is-${t.tier}`} style={{ '--tier': TIER_STYLE[t.tier].color } as React.CSSProperties}>
                 <span className="fs-odd-tier">{t.tier}</span>
                 <span className="fs-odd-fish">
-                  {sprites[t.tier] ? <FishSprite sprite={sprites[t.tier]!} scale={t.tier === 'SS' ? 1 : 2} still /> : <FishSimpleIcon size={20} />}
+                  {sprites[t.tier] ? <FishSprite sprite={sprites[t.tier]!} scale={1} still /> : <FishSimpleIcon size={20} />}
                 </span>
                 <span className="fs-odd-text">
                   <b>{t.fish_name}</b>

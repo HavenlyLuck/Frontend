@@ -21,6 +21,15 @@ export const TIER_STYLE: Record<FishingTier, { color: string; accent: string; gl
   C: { color: '#C9CED6', accent: '#F2F2F0', glow: '201, 206, 214', label: 'C' },
 }
 
+// 낚았을 때 결과 카드에서 이름 아래 한 줄 (등급마다 하나). 이름은 관리자 설정(fish_name)을 따르니, 이름을 바꾸면 여기도 맞춰 주세요
+export const CATCH_LINE: Record<FishingTier, string> = {
+  C: '지금 어디선가 한 아이가 울고 있어요',
+  B: '어쩌다 여기까지 올라왔니..?',
+  A: '낙하산... 지금 펴려던 참이었는데요',
+  S: '번개를 낚아버렸다...',
+  SS: '이게.. 진짜 있었네??',
+}
+
 // 릴 감기 길이 — 등급을 감추려고 모든 등급이 같다 (등급은 그 뒤 단계별 번개로 드러난다)
 export const REEL_MS = 1000
 

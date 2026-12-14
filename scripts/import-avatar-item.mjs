@@ -179,7 +179,7 @@ if (args.dry) process.exit(0)
 EXTRA_ITEMS[args.id] = rows
 const obj = (o) => (Object.keys(o).length ? JSON.stringify(o, null, 1).replace(/\n\s*\]/g, '\n ]') : '{}')
 const out = extraText
-  .replace(/export const HD_EXTRA_PALETTE[^=]*=\s*(\{[\s\S]*?\n\}|\{\})/, `export const HD_EXTRA_PALETTE: Record<string, string> = ${obj(EXTRA_PALETTE)}`)
-  .replace(/export const HD_EXTRA_ITEMS[^=]*=\s*(\{[\s\S]*?\n\}|\{\})/, `export const HD_EXTRA_ITEMS: Record<string, string[]> = ${obj(EXTRA_ITEMS)}`)
+  .replace(/export const HD_EXTRA_PALETTE[^=]*=\s*(\{[\s\S]*?\n\}|\{\})/, () => `export const HD_EXTRA_PALETTE: Record<string, string> = ${obj(EXTRA_PALETTE)}`)
+  .replace(/export const HD_EXTRA_ITEMS[^=]*=\s*(\{[\s\S]*?\n\}|\{\})/, () => `export const HD_EXTRA_ITEMS: Record<string, string[]> = ${obj(EXTRA_ITEMS)}`)
 fs.writeFileSync(EXTRA_FILE, out)
 console.log(`→ ${path.relative(ROOT, EXTRA_FILE)}에 저장했어요. shopItems.ts에 '${args.id}' 아이템을 추가하세요.`)

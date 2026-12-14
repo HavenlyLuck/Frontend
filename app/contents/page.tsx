@@ -125,12 +125,12 @@ export default function ContentsPage() {
         {FISHING_OPEN ? (
           <Link href="/contents/fishing" className="contents-card is-live">
             <div className="contents-card-art">
-              {/* 운룡 스프라이트 첫 프레임 (120×60, 정수 1배 — public/fishing/manifest.json) */}
+              {/* 운룡 스프라이트 첫 프레임 (86×102 × 6장, 정수 1배 — public/fishing/manifest.json) */}
               <span
                 aria-hidden="true"
                 style={{
-                  width: 120, height: 60, display: "inline-block", imageRendering: "pixelated",
-                  backgroundImage: "url(/fishing/SS.png)", backgroundSize: "480px 60px", backgroundRepeat: "no-repeat",
+                  width: 86, height: 102, display: "inline-block", imageRendering: "pixelated",
+                  backgroundImage: "url(/fishing/SS.png)", backgroundSize: "516px 102px", backgroundRepeat: "no-repeat",
                 }}
               />
             </div>
@@ -140,7 +140,7 @@ export default function ContentsPage() {
               </span>
               <div className="contents-card-title">구름 낚시</div>
               <div className="contents-card-desc">
-                폭풍 구름 바다에 낚싯대를 던져 구름 물고기를 낚아 보세요. 한 번에 1,000P예요.
+                폭풍 구름 바다에 낚싯대를 던져 보세요. 풍선부터 용까지, 뭐가 걸릴지 몰라요. 한 번에 1,000P예요.
               </div>
               {fishing?.ss_remaining != null && fishing.ss_remaining > 0 && (
                 <div className="contents-card-meta">운룡이 아직 구름 속에 있어요</div>
