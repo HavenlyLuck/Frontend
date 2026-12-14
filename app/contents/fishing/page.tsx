@@ -443,9 +443,8 @@ export default function FishingPage() {
             {sound ? <SpeakerHighIcon size={16} weight="fill" /> : <SpeakerSlashIcon size={16} weight="fill" />}
           </button>
 
-          {animating && CAPTION[phase] && (
-            <div className="fs-caption" aria-live="polite">{CAPTION[phase]}</div>
-          )}
+          {/* 진행 안내 — 화면에는 띄우지 않고(연출을 가리지 않게) 화면 읽기 프로그램에만 알린다 */}
+          <div className="fs-sr" aria-live="polite">{animating ? CAPTION[phase] ?? '' : ''}</div>
           {animating && phase !== 'landing' && (
             <button type="button" className="fs-skip" onClick={skip}>
               <FastForwardIcon size={14} weight="fill" /> 건너뛰기

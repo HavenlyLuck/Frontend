@@ -10167,6 +10167,8 @@ button.lt-step-thumb:focus-visible { outline: 2px solid var(--gold); outline-off
 }
 .fs-skip:hover { color: var(--fs-ink); --c: var(--fs-gold); }
 .fs-stage.is-skippable { cursor: pointer; }   /* 연출 중 화면을 누르면 건너뛰기 */
+/* 화면에는 안 보이고 화면 읽기 프로그램에만 읽히는 진행 안내 */
+.fs-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* 결과 카드 — 등급 색 픽셀 테두리 */
 .fs-result {
@@ -10199,7 +10201,7 @@ button.lt-step-thumb:focus-visible { outline: 2px solid var(--gold); outline-off
 .fs-side-title { font-family: var(--font-display), "Noto Sans KR", sans-serif; font-size: 15px; font-weight: 400; color: var(--fs-ink); margin: 0 0 12px; }
 .fs-odds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .fs-odd {
-  display: grid; grid-template-columns: 20px 64px 74px minmax(0, 1fr); align-items: center; gap: 8px;
+  display: grid; grid-template-columns: 20px 64px 92px minmax(0, 1fr); align-items: center; gap: 8px;
   padding: 8px 10px 8px 12px; background: #15171e; position: relative;
 }
 .fs-odd::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; background: var(--tier); }
@@ -10210,8 +10212,9 @@ button.lt-step-thumb:focus-visible { outline: 2px solid var(--gold); outline-off
 .fs-odd-fish { width: 64px; height: 32px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: rgba(242, 242, 240, 0.4); }
 .fs-odd.is-SS .fs-odd-fish { align-items: flex-start; justify-content: flex-start; }
 .fs-odd.is-SS .fs-odd-fish .fs-sprite { margin: -9px 0 0 -1px; }   /* 운룡은 머리 쪽만 보이게 */
-.fs-odd-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; white-space: nowrap; }
-.fs-odd-text b { font-size: 13px; color: var(--fs-ink); font-weight: 700; }
+.fs-odd-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+/* 물고기 이름 — 길면 두 줄까지 (단어 단위로 끊고, 넘치면 말줄임) */
+.fs-odd-text b { font-size: 13px; line-height: 1.3; color: var(--fs-ink); font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .fs-odd-text small { font-size: 12px; line-height: 1.35; color: rgba(242, 242, 240, 0.65); word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .fs-odd-pct { font-size: 13px; font-weight: 800; color: var(--tier); font-variant-numeric: tabular-nums; }
 /* 물고기별 상품 — 번개 피하기 단계 상품처럼 사진(누르면 크게) + 이름 */
