@@ -8,6 +8,7 @@ import { AVATAR_FEET_ROW, AVATAR_H as AVATAR_H_PX, AVATAR_TOP_PAD, AVATAR_W, DEF
 import { drawAura, type AuraAnchor } from '@/lib/avatar/auras'
 import { drawBack } from '@/lib/avatar/backs'
 import { AVATAR_SHOP_ITEMS } from '@/lib/avatar/shopItems'
+import { drawFloatingItem, floatingSize, isFloatingItem } from '@/lib/avatar/floatingItems'
 
 export const WORLD_W = 208
 export const WORLD_H = 156
@@ -99,6 +100,8 @@ const PEDESTAL_TOP = 1
 // 캐릭터 그림을 설정·색칠별로 한 번만 만든다 (tint: 번개 번쩍임·당첨 테두리용 단색 실루엣)
 const sprites = new Map<string, HTMLCanvasElement>()
 function avatarSprite(config: AvatarConfig, tint: string | null, blink = false): HTMLCanvasElement {
+  // 따로 떠 있는 소품(네잎클로버 등)은 그림에서 빼고 drawAvatarEffects가 캐릭터 옆에 띄운다
+  if (isFloatingItem(config.held)) config = { ...config, held: undefined }
   const key = avatarKey(config) + (tint ?? '') + (blink ? '-b' : '')
   let c = sprites.get(key)
   if (!c) {
@@ -133,8 +136,11 @@ const auraOf = new Map(AVATAR_SHOP_ITEMS.filter(i => i.aura).map(i => [i.id, i.a
 const backOf = new Map(AVATAR_SHOP_ITEMS.filter(i => i.back).map(i => [i.id, i.back!]))
 
 export function hasAvatarEffects(m: CastMember): boolean {
-  return !!m.avatar && (auraOf.has(m.avatar.aura ?? '') || backOf.has(m.avatar.back ?? ''))
+  return !!m.avatar && (auraOf.has(m.avatar.aura ?? '') || backOf.has(m.avatar.back ?? '') || isFloatingItem(m.avatar.held))
 }
+
+// 떠 있는 소품 자리 — 캐릭터 방과 같게 오른쪽 어깨 옆, 머리 높이 가운데
+const FLOAT_X = 29
 
 // 캐릭터의 오라·등 장식. layer 'back'은 모든 캐릭터를 그리기 전에, 'front'는 다 그린 뒤에 부른다
 // (옆 사람 오라가 내 캐릭터를 덮지 않게). lift는 drawAvatar에 준 값과 같게.
@@ -142,7 +148,8 @@ export function drawAvatarEffects(ctx: CanvasRenderingContext2D, m: CastMember, 
   if (!m.avatar) return
   const aura = auraOf.get(m.avatar.aura ?? '')
   const back = backOf.get(m.avatar.back ?? '')
-  if (!aura && !back) return
+  const floating = isFloatingItem(m.avatar.held) ? m.avatar.held! : null
+  if (!aura && !back && !floating) return
   ctx.save()
   ctx.translate(m.x - SPRITE_W / 2, m.y + PEDESTAL_TOP - FEET_FROM_TOP - Math.round(lift))
   ctx.scale(1 / AVATAR_SCALE, 1 / AVATAR_SCALE)
@@ -152,6 +159,7 @@ export function drawAvatarEffects(ctx: CanvasRenderingContext2D, m: CastMember, 
   } else {
     if (aura) drawAura(ctx, aura, EFFECT_ANCHOR, t, 'front')
     if (back) drawBack(ctx, back, EFFECT_ANCHOR, t, 'front')
+    if (floating) drawFloatingItem(ctx, floating, FLOAT_X, EFFECT_ANCHOR.headY - Math.floor(floatingSize(floating, false).h / 2), t, false)
   }
   ctx.restore()
 }

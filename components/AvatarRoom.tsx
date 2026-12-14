@@ -6,6 +6,7 @@ import { DEFAULT_ROOM_BACKGROUND, drawRoom, isRoomReady, ROOM, ROOM_FLOOR_Y, typ
 import { AVATAR_SHOP_ITEMS } from '@/lib/avatar/shopItems'
 import { drawAura, type AuraAnchor } from '@/lib/avatar/auras'
 import { drawBack } from '@/lib/avatar/backs'
+import { drawFloatingItem, floatingSize, isFloatingItem } from '@/lib/avatar/floatingItems'
 
 interface Props {
   config: AvatarConfig
@@ -14,14 +15,22 @@ interface Props {
   label?: string
 }
 
-// 방은 칸이 아바타 그림의 2배 — 방 1칸 = 그림 2칸. 화면 캔버스는 이 작은 그림을 정수배로 키워 그린다.
-const ROOM_SCALE = 2
+// 방은 96×96칸이고 칸 크기는 아바타 그림과 같다(방 1칸 = 그림 1칸). 화면 캔버스는 이 작은 그림을 키워 그린다.
+const ROOM_SCALE = 1
 const WORLD = ROOM * ROOM_SCALE
-// 발바닥이 진열장 받침대 금테 바로 위에 오게 세운다
+// 발바닥이 바닥 윗줄(진열장이면 받침대 금테) 바로 위에 오게 세운다
 const AVATAR_X = Math.round((WORLD - AVATAR_W) / 2)
 const AVATAR_Y = ROOM_FLOOR_Y * ROOM_SCALE - 1 - AVATAR_FEET_ROW
 // 오라·등 장식 기준점 — 머리 가운데(그림 11행쯤), 발바닥
+// 작은 칸(휴대폰 상점 미리보기·아이템 썸네일)에서는 방 전체를 넣으면 캐릭터가 점처럼 작아져서,
+// 캐릭터 둘레 60칸 안팎만 잘라 크게 보여준다 (가로 가운데, 바닥까지). 칸이 뭉개지거나 빠지지 않게 정수배로만 키운다
+const CLOSE_UP = 56 // 잘라 보여줄 최소 칸 수
+const CLOSE_UP_BELOW_PX = 150
 const AURA_ANCHOR: AuraAnchor = { cx: WORLD / 2, headY: AVATAR_Y + AVATAR_TOP_PAD + 11, feetY: AVATAR_Y + AVATAR_FEET_ROW }
+
+// 따로 띄우는 소품(네잎클로버 등) — 아바타 그림 칸 밖, 머리 오른쪽 옆에 머리 높이로 띄운다
+const FLOAT_X = AVATAR_X + 29
+const FLOAT_CY = AURA_ANCHOR.headY
 
 // 설정별로 뜬 눈 / 감은 눈 그림을 한 번만 만든다
 const sprites = new Map<string, HTMLCanvasElement>()
@@ -57,8 +66,12 @@ export default function AvatarRoom({ config, background: backgroundProp, classNa
     world.width = WORLD
     world.height = WORLD
     const wctx = world.getContext('2d')!
-    const open = sprite(config, false)
-    const closed = sprite(config, true)
+    // 따로 띄우는 소품은 아바타 그림의 소품 층을 빼고 옆에 크게 그린다
+    const floating = isFloatingItem(config.held) ? config.held! : null
+    const body = floating ? { ...config, held: undefined } : config
+    const open = sprite(body, false)
+    const closed = sprite(body, true)
+    const floatY = floating ? FLOAT_CY - Math.floor(floatingSize(floating).h / 2) : 0
     const aura = AVATAR_SHOP_ITEMS.find(i => i.id === config.aura)?.aura
     const back = AVATAR_SHOP_ITEMS.find(i => i.id === config.back)?.back
 
@@ -91,10 +104,20 @@ export default function AvatarRoom({ config, background: backgroundProp, classNa
       wctx.drawImage(blink ? closed : open, AVATAR_X, AVATAR_Y)
       if (aura) drawAura(wctx, aura, AURA_ANCHOR, t, 'front')
       if (back) drawBack(wctx, back, AURA_ANCHOR, t, 'front')
+      if (floating) drawFloatingItem(wctx, floating, FLOAT_X, floatY, t)
 
       ctx.imageSmoothingEnabled = false
       ctx.clearRect(0, 0, w, h)
-      ctx.drawImage(world, 0, 0, w, h)
+      if (canvas.clientWidth < CLOSE_UP_BELOW_PX) {
+        const k = Math.max(1, Math.floor(w / CLOSE_UP))
+        const crop = Math.min(WORLD, Math.floor(w / k))
+        // 옆에 띄운 소품이 있으면 소품 오른쪽 끝까지 들어오게 조금 오른쪽으로 자른다
+        let sx = Math.round((WORLD - crop) / 2)
+        if (floating) sx = Math.max(sx, FLOAT_X + floatingSize(floating).w + 1 - crop)
+        const pad = Math.floor((w - crop * k) / 2)
+        ctx.drawImage(world, sx, WORLD - crop, crop, crop, pad, pad, crop * k, crop * k)
+      }
+      else ctx.drawImage(world, 0, 0, w, h)
       if (!reduceMotion || !isRoomReady(background)) raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)

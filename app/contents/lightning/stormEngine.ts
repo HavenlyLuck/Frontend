@@ -16,7 +16,7 @@
 import { AVATAR_FEET_ROW, AVATAR_H, AVATAR_TOP_PAD, AVATAR_W } from '@/lib/avatar/compose'
 import { drawAura, type AuraAnchor, type AuraId } from '@/lib/avatar/auras'
 import { drawBack, type BackId } from '@/lib/avatar/backs'
-import { ROOM, ROOM_FLOOR_Y } from '@/lib/avatar/rooms'
+
 import { LEADER_S, displace, pulseValue } from '@/lib/stormFx'
 
 /*
@@ -24,9 +24,10 @@ import { LEADER_S, displace, pulseValue } from '@/lib/stormFx'
  * 60×60칸짜리 작은 캔버스(뒤 · 앞 두 장)에 그림 1칸 = 1픽셀로 그린 뒤, 캐릭터와 같은 정수배로 키워 붙인다.
  * 큰 화면에 칸마다 fillRect를 하지 않으니 비용은 작은 캔버스 두 장 그리기 + drawImage 두 번뿐이다(30fps로 갱신).
  */
-const FX = ROOM * 2
+// 오라·등 장식은 캐릭터 둘레 60×60칸 캔버스에 그린다 (발바닥 47행 — 예전 캐릭터 방과 같은 자리)
+const FX = 60
 const FX_AVATAR_X = Math.round((FX - AVATAR_W) / 2)
-const FX_AVATAR_Y = ROOM_FLOOR_Y * 2 - 1 - AVATAR_FEET_ROW
+const FX_AVATAR_Y = 47 - AVATAR_FEET_ROW
 const FX_ANCHOR: AuraAnchor = { cx: FX / 2, headY: FX_AVATAR_Y + AVATAR_TOP_PAD + 11, feetY: FX_AVATAR_Y + AVATAR_FEET_ROW }
 const FX_FRAME_S = 1 / 30
 

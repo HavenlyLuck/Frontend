@@ -19,15 +19,17 @@
 import { AVATAR_FEET_ROW, AVATAR_H, AVATAR_TOP_PAD, AVATAR_W } from '@/lib/avatar/compose'
 import { drawAura, type AuraAnchor, type AuraId } from '@/lib/avatar/auras'
 import { drawBack, type BackId } from '@/lib/avatar/backs'
-import { ROOM, ROOM_FLOOR_Y } from '@/lib/avatar/rooms'
+
 import { LEADER_S, displace, pulseValue, strikePulses, type Pulse } from '@/lib/stormFx'
 import { TIER_STYLE, type FishingTier } from '@/lib/fishing'
 import type { LoadedSprite } from '@/lib/fishingSprites'
 import { PAL } from '@/lib/fishingPalette'
+import { hash01 } from '@/lib/lightningDraw/scene'
 
-const FX = ROOM * 2
+// 오라·등 장식은 캐릭터 둘레 60×60칸 캔버스에 그린다 (발바닥 47행 — 예전 캐릭터 방과 같은 자리)
+const FX = 60
 const FX_AVATAR_X = Math.round((FX - AVATAR_W) / 2)
-const FX_AVATAR_Y = ROOM_FLOOR_Y * 2 - 1 - AVATAR_FEET_ROW
+const FX_AVATAR_Y = 47 - AVATAR_FEET_ROW
 const FX_ANCHOR: AuraAnchor = { cx: FX / 2, headY: FX_AVATAR_Y + AVATAR_TOP_PAD + 11, feetY: FX_AVATAR_Y + AVATAR_FEET_ROW }
 
 // 아바타 기준 좌표 (compose.ts 기본 그림 38×43): 오른쪽 손(화면 오른쪽) · 왼쪽 손(화면 왼쪽)
@@ -174,6 +176,7 @@ export class FishingEngine {
   private fillC: [number, number, number] = [...NEUTRAL_RGB]
   private fillTarget: [number, number, number] = NEUTRAL_RGB
   private outlines: Partial<Record<FishingTier, HTMLCanvasElement>> = {}   // 물고기 테두리 빛 (등급 색 실루엣)
+  private edges: { img: HTMLImageElement; pts: number[][] } | null = null  // SS 장면마다 몸 가장자리 픽셀 (정전기가 붙는 자리)
   private onStorm: ((e: StormEvent) => void) | null = null
   private glow = 0
   private glowTarget = 0
@@ -511,6 +514,13 @@ export class FishingEngine {
     const ss = this.tier === 'SS'
     if (this.portrait()) { this.landX = Math.round(this.AW * (ss ? 0.84 : 0.68)); this.landY = Math.round(this.AH * (ss ? 0.26 : 0.3)) }
     else { this.landX = Math.round(this.AW * (ss ? 0.74 : 0.64)); this.landY = Math.round(this.AH * (ss ? 0.33 : 0.36)) }
+    // 키 큰 그림(운룡)이 화면 위 · 옆으로 잘리지 않게 그림 반 크기 + 여백만큼 안쪽으로
+    const sp = this.sprites[this.tier]
+    if (sp) {
+      const hw = sp.frameWidth / 2 + 3, hh = sp.frameHeight / 2 + 3
+      this.landX = Math.round(Math.min(Math.max(this.landX, hw), this.AW - hw))
+      this.landY = Math.round(Math.max(this.landY, hh))
+    }
   }
 
   // 낚싯대 — 손잡이 끝(BUTT)에서 6마디, 끝으로 갈수록 휜다. 마디 끝 좌표를 아트 좌표로 돌려준다
@@ -895,6 +905,7 @@ export class FishingEngine {
     if (this.phase === 'leaping' || this.phase === 'landed') {
       this.drawRays()
       this.drawFish(false)
+      if (this.phase === 'landed' && this.tier === 'SS' && !this.reduced) this.drawStatic()
     }
     for (const b of this.bolts) this.drawBolt(b)
     for (const e of this.embers) this.pixelBolt(e.pts, 1 - e.t / e.life, e.c, 1)
@@ -1197,6 +1208,89 @@ export class FishingEngine {
     ctx.globalAlpha = underCloud ? 0.3 + this.fishK * 0.3 : 1
     ctx.drawImage(sp.img, frame * fw, 0, fw, fh, x, y, fw, fh)
     ctx.globalAlpha = 1
+  }
+
+  // SS 정전기 — 아바타 오라 "정전기"와 같은 색으로, 용 몸 가장자리에서 짧은 전기가 지지직 튄다
+  private drawStatic() {
+    const sp = this.sprites.SS
+    if (!sp) return
+    const fw = sp.frameWidth, fh = sp.frameHeight
+    const frame = Math.floor(this.time * sp.fps) % sp.frames
+    const pts = this.edgePoints(sp)[frame]
+    if (!pts || pts.length < 2) return
+    const ox = Math.round(this.fishX - fw / 2), oy = Math.round(this.fishY - fh / 2)
+    const tick = Math.floor(this.time / 0.09) // 0.09초마다 모양이 바뀐다
+    const n = pts.length / 2
+    const { ctx } = this
+    ctx.save()
+    // 몸에 붙은 짧은 갈래들
+    for (let i = 0; i < 9; i++) {
+      if (hash01(tick * 13 + i) < 0.35) continue
+      const k = Math.floor(hash01(tick * 7 + i * 3) * n)
+      const sx = ox + pts[k * 2], sy = oy + pts[k * 2 + 1]
+      const ang = Math.atan2(sy - this.fishY, sx - this.fishX) + (hash01(tick * 5 + i) - 0.5) * 1.6
+      const len = 5 + hash01(tick * 11 + i) * 7
+      this.spark(tick * 31 + i, sx, sy, sx + Math.cos(ang) * len, sy + Math.sin(ang) * len, 3, 1)
+    }
+    // 가끔 몸 두 곳 사이로 큰 전기가 건너뛴다
+    const big = Math.floor(this.time / 0.7)
+    if ((this.time % 0.7) < 0.14 && hash01(big * 3) < 0.7) {
+      const a = Math.floor(hash01(big * 17) * n), b = Math.floor(hash01(big * 29) * n)
+      const ax = ox + pts[a * 2], ay = oy + pts[a * 2 + 1], bx = ox + pts[b * 2], by = oy + pts[b * 2 + 1]
+      const d = Math.hypot(bx - ax, by - ay)
+      if (d > 10 && d < 45) this.spark(big * 41 + tick, ax, ay, bx, by, Math.max(4, Math.round(d / 5)), 1 - (this.time % 0.7) / 0.14)
+    }
+    ctx.restore()
+  }
+
+  private spark(seed: number, x0: number, y0: number, x1: number, y1: number, segs: number, alpha: number) {
+    const p: [number, number][] = [[x0, y0]]
+    const nx = -(y1 - y0), ny = x1 - x0, nl = Math.hypot(nx, ny) || 1
+    for (let i = 1; i < segs; i++) {
+      const f = i / segs, off = (hash01(seed * 31 + i) - 0.5) * 5
+      p.push([x0 + (x1 - x0) * f + (nx / nl) * off, y0 + (y1 - y0) * f + (ny / nl) * off])
+    }
+    p.push([x1, y1])
+    for (let i = 0; i < p.length - 1; i++) {
+      // 금색 비늘에 묻히지 않게 바깥은 주황·노랑, 심은 거의 흰색
+      this.pxLine('#ff9700', p[i][0], p[i][1] + 1, p[i + 1][0], p[i + 1][1] + 1, alpha * 0.7)
+      this.pxLine('#ffd23f', p[i][0] + 1, p[i][1], p[i + 1][0] + 1, p[i + 1][1], alpha * 0.6)
+      this.pxLine('#fff3b0', p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], alpha)
+    }
+    this.ctx.globalAlpha = alpha
+    this.ctx.fillStyle = '#ffffff'
+    this.ctx.fillRect(Math.round(x1), Math.round(y1), 1, 1)
+  }
+
+  private pxLine(color: string, x0: number, y0: number, x1: number, y1: number, alpha: number) {
+    const { ctx } = this
+    ctx.globalAlpha = Math.min(1, Math.max(0, alpha))
+    ctx.fillStyle = color
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1)
+    for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), 1, 1)
+  }
+
+  // 장면마다 몸 가장자리 픽셀(불투명인데 옆 칸이 비어 있는 곳)을 한 번만 찾아 둔다
+  private edgePoints(sp: LoadedSprite) {
+    if (this.edges?.img === sp.img) return this.edges.pts
+    const W = sp.img.width, H = sp.img.height, fw = sp.frameWidth
+    const c = document.createElement('canvas')
+    c.width = W
+    c.height = H
+    const g = c.getContext('2d')!
+    g.drawImage(sp.img, 0, 0)
+    const d = g.getImageData(0, 0, W, H).data
+    const pts: number[][] = []
+    for (let f = 0; f < sp.frames; f++) {
+      const on = (x: number, y: number) => x >= 0 && y >= 0 && x < fw && y < H && d[(y * W + f * fw + x) * 4 + 3] > 8
+      const list: number[] = []
+      for (let y = 0; y < H; y++) for (let x = 0; x < fw; x++) {
+        if (on(x, y) && (!on(x + 1, y) || !on(x - 1, y) || !on(x, y + 1) || !on(x, y - 1))) list.push(x, y)
+      }
+      pts.push(list)
+    }
+    this.edges = { img: sp.img, pts }
+    return pts
   }
 
   private outline(tier: FishingTier, sp: LoadedSprite) {

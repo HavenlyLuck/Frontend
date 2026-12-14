@@ -10180,6 +10180,7 @@ button.lt-step-thumb:focus-visible { outline: 2px solid var(--gold); outline-off
 .fs-stage.is-SS .fs-result-tier { background: linear-gradient(90deg, #F25065 50%, #FFD36A 50%); }
 .fs-result-fish { font-family: var(--font-display), "Noto Sans KR", sans-serif; font-size: 26px; color: var(--tier); line-height: 1.15; }
 .fs-stage.is-SS .fs-result-fish { color: #FF7A8C; text-shadow: 3px 3px 0 #8E1F33; }
+.fs-result-line { margin-top: -2px; font-size: 13px; color: rgba(242, 242, 240, 0.78); word-break: keep-all; }
 .fs-result-reward { font-size: 15px; font-weight: 700; color: var(--fs-ink); word-break: keep-all; }
 .fs-result-reward em { font-style: normal; color: var(--tier-accent); font-weight: 600; font-size: 13px; }
 .fs-result-note { font-size: 12px; color: rgba(242, 242, 240, 0.62); }
