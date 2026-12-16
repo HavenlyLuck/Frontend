@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArchiveIcon, CalendarCheckIcon, CameraIcon, ConfettiIcon, GiftIcon, LightbulbIcon, LightningIcon, SparkleIcon, StorefrontIcon, TicketIcon, UsersThreeIcon } from '@phosphor-icons/react'
+import { ArchiveIcon, CalendarCheckIcon, CameraIcon, ConfettiIcon, GiftIcon, HandHeartIcon, LightbulbIcon, LightningIcon, SparkleIcon, StorefrontIcon, TicketIcon, UsersThreeIcon } from '@phosphor-icons/react'
 import { getMyFreeTicketGroups, type FreeTicketGroupResponse } from '@/lib/api'
 import { getValidSession } from '@/lib/auth'
 import { formatKstDate } from '@/lib/date'
@@ -19,6 +19,7 @@ const KIND = {
   lightning: { label: '쌀 응모권', Icon: LightningIcon, from: () => '번개 피하기 상품' },
   fishing: { label: '쌀 응모권', Icon: SparkleIcon, from: () => '구름 낚시 보상' },
   event_code: { label: '쌀 응모권', Icon: ConfettiIcon, from: () => '이벤트 코드 가입 선물' },
+  admin_grant: { label: '쌀 응모권', Icon: HandHeartIcon, from: () => '운영자 지급' },
 } as const
 
 // 처음에 보여 줄 묶음 수 — 넘으면 "더 보기"로 펼친다
