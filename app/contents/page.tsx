@@ -46,6 +46,50 @@ export default function ContentsPage() {
       </div>
 
       <div className="contents-grid">
+        {FISHING_OPEN ? (
+          <Link href="/contents/fishing" className="contents-card is-live is-cloudsea">
+            <div className="contents-card-art">
+              <span className="cloudsea-drift" aria-hidden="true" />
+              {/* 운룡 스프라이트 첫 프레임 (86×102 × 6장, 정수 1배 — public/fishing/manifest.json) */}
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 86, height: 102, display: "inline-block", imageRendering: "pixelated",
+                  backgroundImage: "url(/fishing/SS.png)", backgroundSize: "516px 102px", backgroundRepeat: "no-repeat",
+                }}
+              />
+            </div>
+            <div className="contents-card-body">
+              <div className="contents-badges">
+                <span className={`contents-badge${fishing?.open === false ? "" : " is-live"}`}>
+                  {fishing?.open === false ? "상품 준비 중" : "상시 진행"}
+                </span>
+                {FISHING_NEW && <span className="contents-badge is-new">NEW</span>}
+              </div>
+              <div className="contents-card-title">구름 낚시</div>
+              <div className="contents-card-desc">
+                폭풍 구름 바다에 낚싯대를 던져, 다양한 상품들을 낚아보세요!
+              </div>
+              {fishing?.ss_remaining != null && fishing.ss_remaining > 0 && (
+                <div className="contents-card-meta">운룡이 아직 구름 속에 있어요</div>
+              )}
+            </div>
+          </Link>
+        ) : (
+          <div className="contents-card is-soon" aria-disabled="true">
+            <div className="contents-card-art">
+              <FishSimpleIcon size={56} weight="fill" color="var(--gold)" />
+            </div>
+            <div className="contents-card-body">
+              <span className="contents-badge">준비 중</span>
+              <div className="contents-card-title">구름 낚시</div>
+              <div className="contents-card-desc">
+                폭풍 구름 바다에서 구름 물고기를 낚는 컨텐츠를 준비하고 있어요.
+              </div>
+            </div>
+          </div>
+        )}
+
         {LIGHTNING_OPEN ? (
           <Link href="/contents/lightning" className="contents-card is-live is-storm">
             <div className="contents-card-art">
@@ -137,50 +181,6 @@ export default function ContentsPage() {
               <div className="contents-card-title">천운 아바타 아이디어 공모전</div>
               <div className="contents-card-desc">
                 더 재미있게 새단장하고 있어요. 조금만 기다려 주세요!
-              </div>
-            </div>
-          </div>
-        )}
-
-        {FISHING_OPEN ? (
-          <Link href="/contents/fishing" className="contents-card is-live is-cloudsea">
-            <div className="contents-card-art">
-              <span className="cloudsea-drift" aria-hidden="true" />
-              {/* 운룡 스프라이트 첫 프레임 (86×102 × 6장, 정수 1배 — public/fishing/manifest.json) */}
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 86, height: 102, display: "inline-block", imageRendering: "pixelated",
-                  backgroundImage: "url(/fishing/SS.png)", backgroundSize: "516px 102px", backgroundRepeat: "no-repeat",
-                }}
-              />
-            </div>
-            <div className="contents-card-body">
-              <div className="contents-badges">
-                <span className={`contents-badge${fishing?.open === false ? "" : " is-live"}`}>
-                  {fishing?.open === false ? "상품 준비 중" : "상시 진행"}
-                </span>
-                {FISHING_NEW && <span className="contents-badge is-new">NEW</span>}
-              </div>
-              <div className="contents-card-title">구름 낚시</div>
-              <div className="contents-card-desc">
-                폭풍 구름 바다에 낚싯대를 던져, 다양한 상품들을 낚아보세요!
-              </div>
-              {fishing?.ss_remaining != null && fishing.ss_remaining > 0 && (
-                <div className="contents-card-meta">운룡이 아직 구름 속에 있어요</div>
-              )}
-            </div>
-          </Link>
-        ) : (
-          <div className="contents-card is-soon" aria-disabled="true">
-            <div className="contents-card-art">
-              <FishSimpleIcon size={56} weight="fill" color="var(--gold)" />
-            </div>
-            <div className="contents-card-body">
-              <span className="contents-badge">준비 중</span>
-              <div className="contents-card-title">구름 낚시</div>
-              <div className="contents-card-desc">
-                폭풍 구름 바다에서 구름 물고기를 낚는 컨텐츠를 준비하고 있어요.
               </div>
             </div>
           </div>

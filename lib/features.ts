@@ -3,9 +3,9 @@
 // 컨텐츠 메뉴 전체 — 번개 피하기 등이 열려 있어 켠다.
 export const CONTENTS_OPEN = true;
 
-// 천운 아바타 아이디어 공모전: 열림. false로 바꾸면 컨텐츠 카드가 COMING SOON(클릭 불가)이 되고,
-// /contents/idea-contest 주소로 들어와도 COMING SOON 안내만 보여준다.
-export const IDEA_CONTEST_OPEN = true;
+// 천운 아바타 아이디어 공모전: 닫힘. 컨텐츠 카드가 COMING SOON(클릭 불가)이 되고,
+// /contents/idea-contest 주소로 들어와도 COMING SOON 안내만 보여준다. 다시 열 때 true로.
+export const IDEA_CONTEST_OPEN = false;
 
 // 아이디어 공모전 이번 주 키워드 — 매주 직접 바꾼다. 컨텐츠 카드와 공모전 페이지 위에 보인다. null이면 키워드 없이 보인다
 //   word: 주제 · hint: 이런 걸 그려 보라는 예시 한 줄 · theme: 'christmas'면 눈 내리는 장식과 빨강 · 초록 색을 입힌다 (다른 주제는 비워 두면 기본 금색)
