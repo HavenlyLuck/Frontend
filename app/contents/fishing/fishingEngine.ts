@@ -53,13 +53,13 @@ const WAVE_FADE = 0.5    // 꽉 찬 뒤 사라지는 시간(초)
  * 어두워지기 ~ 물고기 등장: C 약 1.0초 · B 1.8 · A 2.4 · S 3.1 · SS 3.9
  * 강한 섬광은 번개 사이 간격(0.4초 이상) 덕분에 초당 3회를 넘지 않는다. 번개 하나는 한 번만 번쩍한다 (다시 번쩍 없음).
  */
-const LADDER: FishingTier[] = ['C', 'B', 'A', 'S', 'SS']
+const LADDER: FishingTier[] = ['C', 'B', 'A', 'A+', 'S', 'SS']
 const STORM_DIM_S = 0.3                                  // 처음 어두워지는 시간
-const STORM_GAPS = [0.7, 0.55, 0.45, 0.4]                // 중간 번개 뒤 다음까지 — 점점 빨라진다
-const HUSH_S: Record<FishingTier, number> = { C: 0.35, B: 0.4, A: 0.4, S: 0.5, SS: 0.7 }   // 마지막 번개 직전 정적
-const LEAP_S: Record<FishingTier, number> = { C: 0.35, B: 0.4, A: 0.45, S: 0.6, SS: 0.8 }     // 물고기가 튀어 올라 자리 잡기까지
-const FINAL_FLASH: Record<FishingTier, number> = { C: 0.32, B: 0.4, A: 0.46, S: 0.56, SS: 0.66 }
-const FINAL_SHAKE: Record<FishingTier, number> = { C: 2, B: 3, A: 4, S: 5, SS: 6 }
+const STORM_GAPS = [0.62, 0.5, 0.42, 0.36, 0.32]                // 중간 번개 뒤 다음까지 — 점점 빨라진다
+const HUSH_S: Record<FishingTier, number> = { C: 0.35, B: 0.4, A: 0.4, 'A+': 0.45, S: 0.5, SS: 0.7 }   // 마지막 번개 직전 정적
+const LEAP_S: Record<FishingTier, number> = { C: 0.35, B: 0.4, A: 0.45, 'A+': 0.5, S: 0.6, SS: 0.8 }     // 물고기가 튀어 올라 자리 잡기까지
+const FINAL_FLASH: Record<FishingTier, number> = { C: 0.32, B: 0.4, A: 0.46, 'A+': 0.5, S: 0.56, SS: 0.66 }
+const FINAL_SHAKE: Record<FishingTier, number> = { C: 2, B: 3, A: 4, 'A+': 4, S: 5, SS: 6 }
 const NEUTRAL_BEND = 0.22                                // 릴 감는 동안 낚싯대 휨 — 등급과 상관없이 같다
 
 export type StormEvent =
@@ -350,7 +350,7 @@ export class FishingEngine {
     const { AW, AH } = this
     const c = rgb(tier)
     const tx = Math.round(this.bobberX), ty = Math.round(this.bobberY - 3)
-    const off = final ? rand(-0.05, 0.05) : [-0.3, 0.26, -0.14, 0.34][step] + rand(-0.04, 0.04)
+    const off = final ? rand(-0.05, 0.05) : [-0.3, 0.26, -0.14, 0.34, -0.22][step] + rand(-0.04, 0.04)
     const sx = Math.max(AW * 0.06, Math.min(AW * 0.94, tx + off * AW))
     const lvl = final ? LADDER.indexOf(tier) : step
     this.hidden = false

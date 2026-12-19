@@ -453,7 +453,7 @@ export function WinnerTicker() {
         })),
       )
       .catch(() => [] as TickerWin[]);
-    // 구름 낚시 — 운룡(SS) · 황금 번개어(S)를 낚은 사람
+    // 구름 낚시 — 운룡(SS) · 번개(S) · 뭔가 하려던 구름(A+)을 낚은 사람 (서버 LEGEND_TIERS)
     const fishing = (FISHING_OPEN ? getFishingLegends(TICKER_MAX) : Promise.resolve([]))
       .then((list) =>
         list.map<TickerWin>((w) => ({

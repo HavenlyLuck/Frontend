@@ -38,7 +38,7 @@ function largeUrl(url: string) {
 }
 
 /*
- * 구름 낚시 — 쌀포인트 1,000P(서버 설정에 따라 카드 1,000원 · 응모권)로 한 번 던진다. 결제가 확인되는 순간 서버가 등급을 정하고 보상까지 지급한다.
+ * 구름 낚시 — 카드 1,000원(서버 설정에 따라 쌀포인트 · 응모권)으로 한 번 던진다. 결제가 확인되는 순간 서버가 등급을 정하고 보상까지 지급한다.
  * 이 화면은 서버가 준 결과를 연출만 한다: 던지기(0.6초) → 기다림(찌 흔들림 · 구름 속 빛) → 릴 감기 → 낚아 올리기.
  *   기다림 · 릴 감기는 모든 등급이 같은 모습 · 같은 길이 · 같은 소리(중립 빛)다. 등급은 그 뒤 "단계별 승급 번개"로 드러난다:
  *   살짝 어두워짐 → 아래 등급부터 번개(흰 → 파랑 → 보라 → 황금) → 정적 → 결과 등급 색의 마지막 번개에 물고기가 튀어 오른다
@@ -60,7 +60,7 @@ type Phase = 'loading' | 'idle' | 'paying' | 'casting' | 'waiting' | 'reeling' |
 
 const SOUND_KEY = 'fishing-sound'
 const POINT_KEY = 'fishing-point-key'         // 쌀포인트 · 응모권 결제 중복 방지 키 (응답을 받으면 지운다)
-const HOLD_MS: Record<FishingTier, number> = { C: 250, B: 300, A: 450, S: 900, SS: 1300 }   // 물고기가 나온 뒤 결과 카드까지 (S · SS는 한 박자 더)
+const HOLD_MS: Record<FishingTier, number> = { C: 250, B: 300, A: 450, 'A+': 600, S: 900, SS: 1300 }   // 물고기가 나온 뒤 결과 카드까지 (S · SS는 한 박자 더)
 const DEV = process.env.NODE_ENV === 'development'
 // TODO(임시): 등급별 데모 버튼 — 확인이 끝나면 이 값과 아래 'fs-demo' 블록, demoCast를 지운다. 개발 서버에서만 보인다
 const FISHING_DEMO = DEV
@@ -77,10 +77,10 @@ function demoCast(tier: FishingTier, cfg: FishingConfig | null): FishingCastResu
   const info = cfg?.tiers.find(t => t.tier === tier)
   return {
     cast_id: -1, payment_id: null, pay_method: 'card', tier,
-    fish_name: info?.fish_name ?? { SS: '운룡', S: '내려가던 번개', A: '스카이다이빙 중이던 아저씨', B: '길 잃은 비둘기', C: '누군가 놓쳐버린 풍선' }[tier],
-    reward_kind: info?.reward_kind ?? (tier === 'C' ? 'point' : tier === 'A' || tier === 'B' ? 'ticket' : 'goods'),
-    reward_amount: info?.reward_amount ?? (tier === 'C' ? 1000 : tier === 'A' ? 2 : 1),
-    reward_name: info?.reward_name ?? { SS: '루피 피규어', S: '피규어', A: '쌀 응모권 2장', B: '쌀 응모권 1장', C: '쌀포인트 1,000P' }[tier],
+    fish_name: info?.fish_name ?? { SS: '운룡', S: '내려가던 번개', 'A+': '뭔가 하려던 구름', A: '스카이다이빙 중이던 아저씨', B: '길 잃은 비둘기', C: '누군가 놓쳐버린 풍선' }[tier],
+    reward_kind: info?.reward_kind ?? (tier === 'C' ? 'point' : tier === 'A+' || tier === 'A' || tier === 'B' ? 'ticket' : 'goods'),
+    reward_amount: info?.reward_amount ?? (tier === 'C' ? 1000 : tier === 'A+' ? 3 : tier === 'A' ? 2 : 1),
+    reward_name: info?.reward_name ?? { SS: '루피 피규어', S: '피규어', 'A+': '쌀 응모권 3장', A: '쌀 응모권 2장', B: '쌀 응모권 1장', C: '쌀포인트 1,000P' }[tier],
     reward_image_url: info?.reward_image_url ?? null, tease: false,
     pity: false, created_at: new Date().toISOString(), revealed: false,
   }

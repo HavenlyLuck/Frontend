@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CrownIcon, FishSimpleIcon, LightningIcon, SparkleIcon, TrophyIcon } from "@phosphor-icons/react";
+import { CrownIcon, FishSimpleIcon, LightningIcon, SparkleIcon, TreeEvergreenIcon, TrophyIcon } from "@phosphor-icons/react";
 import PixelAvatar from "@/components/PixelAvatar";
 import { getCurrentContest, type ContestSeason } from "@/lib/avatarContest";
-import { getIdeaContest, type IdeaContestCurrent } from "@/lib/ideaContest";
-import { AVATAR_CONTEST_OPEN, FISHING_OPEN, IDEA_CONTEST_OPEN, LIGHTNING_OPEN } from "@/lib/features";
+import { FUN_RANK, getIdeaContest, type IdeaContestCurrent } from "@/lib/ideaContest";
+
+// 공모전 상품 한 줄 — 응모권이면 장수, 아니면 상품 이름
+const prizeText = (p: IdeaContestCurrent["prizes"][number]) =>
+  !p.kind || p.kind === "ticket" ? `쌀 응모권 ${p.ssal_ticket}장` : p.name ?? "상품";
+import { AVATAR_CONTEST_OPEN, FISHING_NEW, FISHING_OPEN, IDEA_CONTEST_KEYWORD, IDEA_CONTEST_OPEN, IDEA_CONTEST_RENEWED, LIGHTNING_OPEN } from "@/lib/features";
 import { getFishingConfig, type FishingConfig } from "@/lib/fishing";
 
 // 아바타로 즐기는 컨텐츠 모음 — 앞으로 생길 컨텐츠도 여기에 카드로 추가한다
@@ -30,6 +34,7 @@ export default function ContentsPage() {
         .catch(() => {});
   }, []);
 
+  const funPrize = idea?.prizes.find(p => p.rank === FUN_RANK) ?? null;
   const leader = contest
     ? [...contest.entries].sort((a, b) => b.votes - a.votes)[0]
     : null;
@@ -42,8 +47,9 @@ export default function ContentsPage() {
 
       <div className="contents-grid">
         {LIGHTNING_OPEN ? (
-          <Link href="/contents/lightning" className="contents-card is-live">
+          <Link href="/contents/lightning" className="contents-card is-live is-storm">
             <div className="contents-card-art">
+              <span className="storm-rain" aria-hidden="true" />
               <LightningIcon size={64} weight="fill" color="var(--gold)" />
             </div>
             <div className="contents-card-body">
@@ -68,8 +74,12 @@ export default function ContentsPage() {
         )}
 
         {IDEA_CONTEST_OPEN ? (
-          <Link href="/contents/idea-contest" className="contents-card is-live">
+          <Link
+            href="/contents/idea-contest"
+            className={`contents-card is-live${IDEA_CONTEST_KEYWORD?.theme === "christmas" ? " is-xmas" : ""}`}
+          >
             <div className="contents-card-art">
+              {IDEA_CONTEST_KEYWORD?.theme === "christmas" && <span className="xmas-snow" aria-hidden="true" />}
               {/* 검은 바탕 그림이라 screen으로 겹쳐 바탕을 지운다 */}
               <img
                 src="/images/idea-contest.png"
@@ -80,18 +90,28 @@ export default function ContentsPage() {
               />
             </div>
             <div className="contents-card-body">
-              <span className="contents-badge is-live">매주 진행</span>
+              <div className="contents-badges">
+                <span className="contents-badge is-live">매주 진행</span>
+                {IDEA_CONTEST_RENEWED && <span className="contents-badge is-new">RENEWAL</span>}
+              </div>
               <div className="contents-card-title">
                 천운 아바타 아이디어 공모전
               </div>
+              {IDEA_CONTEST_KEYWORD && (
+                <div className="idea-keyword-chip">
+                  {IDEA_CONTEST_KEYWORD.theme === "christmas" && <TreeEvergreenIcon size={14} weight="fill" />}
+                  이번 주 키워드 <b>{IDEA_CONTEST_KEYWORD.word}</b>
+                </div>
+              )}
               <div className="contents-card-desc">
                 여러분들의 아이디어를 실제로 구현해드립니다!
                 <br />
                 매주 3명을 뽑아{" "}
                 {idea?.prizes.length
-                  ? idea.prizes.map(p => `${p.rank}등 ${!p.kind || p.kind === "ticket" ? `쌀 응모권 ${p.ssal_ticket}장` : p.name}`).join(", ")
+                  ? idea.prizes.filter(p => p.rank !== FUN_RANK).map(p => `${p.rank}등 ${prizeText(p)}`).join(", ")
                   : "상품"}
                 을 드려요.
+                {funPrize && ` 느작없는 아이디어엔 특별 예능상 ${prizeText(funPrize)}!`}
               </div>
               {idea && (
                 <div className="contents-card-meta">
@@ -123,8 +143,9 @@ export default function ContentsPage() {
         )}
 
         {FISHING_OPEN ? (
-          <Link href="/contents/fishing" className="contents-card is-live">
+          <Link href="/contents/fishing" className="contents-card is-live is-cloudsea">
             <div className="contents-card-art">
+              <span className="cloudsea-drift" aria-hidden="true" />
               {/* 운룡 스프라이트 첫 프레임 (86×102 × 6장, 정수 1배 — public/fishing/manifest.json) */}
               <span
                 aria-hidden="true"
@@ -135,12 +156,15 @@ export default function ContentsPage() {
               />
             </div>
             <div className="contents-card-body">
-              <span className={`contents-badge${fishing?.open === false ? "" : " is-live"}`}>
-                {fishing?.open === false ? "상품 준비 중" : "상시 진행"}
-              </span>
+              <div className="contents-badges">
+                <span className={`contents-badge${fishing?.open === false ? "" : " is-live"}`}>
+                  {fishing?.open === false ? "상품 준비 중" : "상시 진행"}
+                </span>
+                {FISHING_NEW && <span className="contents-badge is-new">NEW</span>}
+              </div>
               <div className="contents-card-title">구름 낚시</div>
               <div className="contents-card-desc">
-                폭풍 구름 바다에 낚싯대를 던져 보세요. 풍선부터 용까지, 뭐가 걸릴지 몰라요. 한 번에 1,000P예요.
+                폭풍 구름 바다에 낚싯대를 던져, 다양한 상품들을 낚아보세요!
               </div>
               {fishing?.ss_remaining != null && fishing.ss_remaining > 0 && (
                 <div className="contents-card-meta">운룡이 아직 구름 속에 있어요</div>

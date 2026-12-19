@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import {
-  CaretLeftIcon, CheckCircleIcon, CrownIcon, HeartIcon, LightbulbIcon, PaintBrushIcon, PencilSimpleIcon, TrashIcon, XIcon,
+  CaretLeftIcon, CheckCircleIcon, CrownIcon, HeartIcon, LightbulbIcon, MaskHappyIcon, PaintBrushIcon, PencilSimpleIcon, TrashIcon, TreeEvergreenIcon, XIcon,
 } from '@phosphor-icons/react'
 import DrawingPad from '@/components/DrawingPad'
 import EmojiIcon from '@/components/EmojiIcon'
@@ -13,12 +13,17 @@ import { maskNickname } from '@/lib/mask'
 import { parseServerTime } from '@/lib/raffle'
 import { formatTimeAgo } from '@/lib/date'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { IDEA_CONTEST_KEYWORD, IDEA_CONTEST_RENEWED } from '@/lib/features'
 import {
-  IDEA_CATEGORIES, categoryLabel, deleteIdea, getIdeaContest, setIdeaLike, submitIdea, weekLabel, weekRange, type IdeaContestCurrent, type IdeaEntry,
+  FUN_COLOR, FUN_RANK, IDEA_CATEGORIES, categoryLabel, deleteIdea, getIdeaContest, rankLabel, setIdeaLike, submitIdea, weekLabel, weekRange,
+  type IdeaContestCurrent, type IdeaEntry,
 } from '@/lib/ideaContest'
 import type { WearSlot } from '@/lib/avatar/shopItems'
 
-const RANK_COLOR: Record<number, string> = { 1: '#f3c94f', 2: '#cfd6e2', 3: '#d49a6a' }
+const RANK_COLOR: Record<number, string> = { 1: '#f3c94f', 2: '#cfd6e2', 3: '#d49a6a', [FUN_RANK]: FUN_COLOR }
+// 수상 표시 아이콘 — 등수는 왕관, 특별 예능상은 웃는 가면
+const RankIcon = ({ rank, size }: { rank: number; size: number }) =>
+  rank === FUN_RANK ? <MaskHappyIcon size={size} weight="fill" /> : <CrownIcon size={size} weight="fill" />
 const TITLE_MAX = 40
 const DESC_MAX = 300
 
@@ -147,6 +152,7 @@ export default function IdeaContestPage() {
   const left = parseServerTime(contest.ends_at) - now
   const remaining = Math.max(contest.max_entries_per_week - contest.my_entry_count, 0)
   const lastWinners = contest.recent_winners[0] ?? null
+  const fun = contest.prizes.find(p => p.rank === FUN_RANK) ?? null
   const myEntry = contest.entries.find(e => e.mine) ?? null
   // 좋아요순: 좋아요 많은 순, 같으면 먼저 올린 순
   const listed = sort === 'likes'
@@ -162,11 +168,27 @@ export default function IdeaContestPage() {
       {/* 머리 */}
       <div className="contest-hero">
         <div>
-          <div className="contest-hero-title"><LightbulbIcon size={24} weight="fill" color="var(--gold)" /> 천운 아바타 아이디어 공모전</div>
+          <div className="contest-hero-title">
+            <LightbulbIcon size={24} weight="fill" color="var(--gold)" /> 천운 아바타 아이디어 공모전
+            {IDEA_CONTEST_RENEWED && <span className="contents-badge is-new">RENEWAL</span>}
+          </div>
           <div className="contest-hero-period">{weekLabel(contest.week_start)} · {weekRange(contest.week_start)}</div>
         </div>
         <div className="contest-hero-left">{formatLeft(left)}</div>
       </div>
+
+      {/* 이번 주 키워드 — lib/features.ts IDEA_CONTEST_KEYWORD (매주 직접 바꾼다) */}
+      {IDEA_CONTEST_KEYWORD && (
+        <div className={`idea-keyword${IDEA_CONTEST_KEYWORD.theme === 'christmas' ? ' is-xmas' : ''}`}>
+          {IDEA_CONTEST_KEYWORD.theme === 'christmas' && <span className="xmas-snow" aria-hidden="true" />}
+          {IDEA_CONTEST_KEYWORD.theme === 'christmas' && <TreeEvergreenIcon className="idea-keyword-icon" size={40} weight="fill" aria-hidden="true" />}
+          <div>
+            <div className="idea-keyword-label">이번 주 키워드</div>
+            <div className="idea-keyword-word">{IDEA_CONTEST_KEYWORD.word}</div>
+            <div className="idea-keyword-hint">{IDEA_CONTEST_KEYWORD.hint}</div>
+          </div>
+        </div>
+      )}
 
       {/* 소개 + 상품 */}
       <div className="idea-intro">
@@ -175,10 +197,12 @@ export default function IdeaContestPage() {
           <p>
             모자 · 옷 · 소품 · 배경 무엇이든 좋아요. 그림판에서 직접 그려서 응모해요. 잘 그리지 않아도 괜찮아요, 아이디어가 중요해요!
             매주 아이디어가 좋은 <b>3명</b>을 뽑아 <b>상품</b>을 드리고, 뽑힌 아이디어는 실제 아이템으로 만들어질 수 있어요.
+            {fun && <> 느작없는 아이디어 하나는 <b className="is-fun">특별 예능상</b>을 받아요.</>}
           </p>
         </div>
+        <div className="idea-prize-side">
         <div className="idea-prizes">
-          {contest.prizes.map(p => (
+          {contest.prizes.filter(p => p.rank !== FUN_RANK).map(p => (
             <div key={p.rank} className={`idea-prize rank-${p.rank}`}>
               <CrownIcon size={p.rank === 1 ? 30 : 24} weight="fill" color={RANK_COLOR[p.rank]} />
               <div className="idea-prize-rank">{p.rank}등</div>
@@ -193,6 +217,26 @@ export default function IdeaContestPage() {
               </div>
             </div>
           ))}
+        </div>
+        {/* 특별 예능상 — 등수와 따로, 가장 웃긴 아이디어 하나 (상품 게시 > 컨텐츠 4칸째에 등록돼 있을 때만) */}
+        {fun && (
+          <div className="idea-fun-prize">
+            <MaskHappyIcon size={26} weight="fill" color={FUN_COLOR} />
+            <div>
+              <div className="idea-fun-prize-title">특별 예능상</div>
+              <div className="idea-fun-prize-desc">느작없는 아이디어가 당첨됩니다.</div>
+            </div>
+            <div className="idea-prize-reward">
+              {fun.kind === 'goods' && fun.image_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={fun.image_url} alt="" className="idea-prize-photo" width={44} height={44} />
+              ) : (
+                <EmojiIcon name={fun.kind === 'point' ? 'rice' : fun.kind === 'avatar_voucher' ? 'crown' : fun.kind === 'goods' ? 'box' : 'ssal-ticket'} />
+              )}{' '}
+              {!fun.kind || fun.kind === 'ticket' ? <>쌀 응모권 <b>{fun.ssal_ticket}장</b></> : <b>{fun.name}</b>}
+            </div>
+          </div>
+        )}
         </div>
       </div>
 
@@ -308,12 +352,13 @@ export default function IdeaContestPage() {
         {/* 규칙 + 지난주 수상작 */}
         <div className="idea-side">
           <ul className="contest-rules">
-            <li>그림판에서 직접 그린 그림으로 응모해요. 한 사람이 한 주에 <b>{contest.max_entries_per_week}개</b>만 올릴 수 있어요.</li>
-            <li>매주 월요일 0시에 새 공모전이 열리고, 일요일 자정에 마감해요.</li>
-            <li>마감 후 운영진이 아이디어가 좋은 3명을 뽑아 공지사항에서 발표해요.</li>
-            <li>쌀 응모권은 보관함에 바로 들어가고, 응모 상품에서 결제 대신 쓸 수 있어요.</li>
-            <li>다른 사람의 그림을 베끼거나, 주제와 관계없는 그림은 가려질 수 있어요.</li>
-            <li>올린 그림은 아이템 제작과 사이트 홍보에 쓰일 수 있어요. 마감 전까지는 지우고 다시 그릴 수 있어요.</li>
+            <li>그림판에서 직접 그린 그림으로 응모합니다. 한 사람이 한 주에 <b>{contest.max_entries_per_week}개</b>만 올릴 수 있습니다.</li>
+            <li>매주 월요일 0시에 새 공모전이 열리고, 일요일 자정에 마감합니다.</li>
+            <li>마감 후 운영진이 아이디어가 좋은 3명{fun && '과 특별 예능상 1명'}을 뽑아 공지사항에서 발표합니다.</li>
+            <li>좋아요와 완성도를 기준으로 운영진이 선정합니다.</li>
+            <li>쌀 응모권은 보관함에 바로 들어가고, 응모 상품에서 결제 대신 쓸 수 있습니다.</li>
+            <li>다른 사람의 그림을 베끼거나, 주제와 관계없는 그림은 가려질 수 있습니다.</li>
+            <li>올린 그림은 아이템 제작과 사이트 홍보에 쓰일 수 있습니다. 마감 전까지는 지우고 다시 그릴 수 있습니다.</li>
           </ul>
 
           {lastWinners && lastWinners.winners.length > 0 && (
@@ -325,7 +370,7 @@ export default function IdeaContestPage() {
                 <button key={w.entry_id} type="button" className="idea-winner" onClick={() => setViewing(w)}>
                   <img src={cloudinarySized(w.image_url, 160)} alt={w.title} />
                   <div style={{ minWidth: 0 }}>
-                    <div className="idea-winner-rank" style={{ color: RANK_COLOR[w.rank ?? 3] }}>{w.rank}등</div>
+                    <div className="idea-winner-rank" style={{ color: RANK_COLOR[w.rank ?? 3] }}>{w.rank && rankLabel(w.rank)}</div>
                     <div className="idea-winner-title">{w.title}</div>
                     <div className="idea-winner-name">{nameOf(w)}님</div>
                   </div>
@@ -391,7 +436,7 @@ export default function IdeaContestPage() {
             <div className="idea-viewer-body">
               {viewing.rank && (
                 <div className="idea-winner-rank" style={{ color: RANK_COLOR[viewing.rank] }}>
-                  <CrownIcon size={14} weight="fill" /> {viewing.rank}등 수상작
+                  <RankIcon rank={viewing.rank} size={14} /> {rankLabel(viewing.rank)} 수상작
                 </div>
               )}
               <span className="idea-cat-badge">{categoryLabel(viewing.category)}</span>

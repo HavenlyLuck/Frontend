@@ -3,9 +3,20 @@
 // 컨텐츠 메뉴 전체 — 번개 피하기 등이 열려 있어 켠다.
 export const CONTENTS_OPEN = true;
 
-// 천운 아바타 아이디어 공모전: 리뉴얼 중이라 닫아 둔다. 컨텐츠 카드가 COMING SOON(클릭 불가)이 되고,
-// /contents/idea-contest 주소로 들어와도 COMING SOON 안내만 보여준다. 리뉴얼이 끝나면 true로.
-export const IDEA_CONTEST_OPEN = false;
+// 천운 아바타 아이디어 공모전: 열림. false로 바꾸면 컨텐츠 카드가 COMING SOON(클릭 불가)이 되고,
+// /contents/idea-contest 주소로 들어와도 COMING SOON 안내만 보여준다.
+export const IDEA_CONTEST_OPEN = true;
+
+// 아이디어 공모전 이번 주 키워드 — 매주 직접 바꾼다. 컨텐츠 카드와 공모전 페이지 위에 보인다. null이면 키워드 없이 보인다
+//   word: 주제 · hint: 이런 걸 그려 보라는 예시 한 줄 · theme: 'christmas'면 눈 내리는 장식과 빨강 · 초록 색을 입힌다 (다른 주제는 비워 두면 기본 금색)
+export const IDEA_CONTEST_KEYWORD: { word: string; hint: string; theme?: 'christmas' } | null = {
+  word: '크리스마스',
+  hint: '산타 모자, 루돌프 뿔, 트리 장식, 선물 상자처럼 크리스마스가 떠오르는 아이템을 그려 주세요',
+  theme: 'christmas',
+};
+
+// 아이디어 공모전 리뉴얼 표시 — 컨텐츠 카드와 페이지에 'RENEWAL' 배지. 충분히 알렸으면 false
+export const IDEA_CONTEST_RENEWED = true;
 
 // 아바타 자랑 대회: 참가·투표·보상 서버 API가 아직 없어(lib/avatarContest.ts가 흉내만 냄) "준비 중"으로 둔다.
 // 백엔드(/contests ...)가 준비되면 true로 바꾸면 컨텐츠 카드와 페이지가 열린다.
@@ -26,7 +37,9 @@ export const HERO_RAFFLE_IMAGES: Record<number, string> = {
   7: '/images/banner/reze-hero.jpg', // 레제 — 얼굴이 크게 보이는 정사각형 사진
 }
 
-// 구름 낚시: 준비 중. 컨텐츠 카드가 "준비 중"(클릭 불가)이고, /contents/fishing 주소로 들어와도 준비 중 안내만 보여준다.
-// 백엔드 배포(alembic upgrade head) + 관리자 상품 게시 > 컨텐츠 > 구름 낚시 등록을 마치고 true로 바꾼다.
-// (로컬에서 화면을 확인하려면 잠시 process.env.NODE_ENV === "development"로)
-export const FISHING_OPEN = false;
+// 구름 낚시: 열림. false로 바꾸면 컨텐츠 카드가 "준비 중"(클릭 불가)이 되고, /contents/fishing 주소로 들어와도 준비 중 안내만 보여준다.
+// 상품은 관리자 상품 게시 > 컨텐츠 > 구름 낚시에서 등록해야 던질 수 있다 (덜 등록됐으면 "상품 준비 중")
+export const FISHING_OPEN = true;
+
+// 구름 낚시 'NEW' 배지 (컨텐츠 카드) — 충분히 알렸으면 false
+export const FISHING_NEW = true;

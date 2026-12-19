@@ -27,6 +27,10 @@ interface Draft {
 const EMPTY: Draft = { kind: '', amount: '', itemId: null, name: '' }
 const KINDS: ContentPrizeKind[] = ['point', 'ticket', 'goods', 'avatar_voucher']
 
+// 칸 이름 — 번개 피하기 '3단계', 공모전 '2등' · 4칸째 '특별 예능상' (서버 content_prize.slot_label과 같다)
+const slotLabel = (id: ContentId, slot: number) =>
+  id === 'lightning' ? `${slot}단계` : slot === 4 ? '특별 예능상' : `${slot}등`
+
 const SECTIONS: { id: ContentId; title: string; unit: string; icon: React.ReactNode; note: string }[] = [
   {
     id: 'lightning', title: '번개 피하기', unit: '단계', icon: <LightningIcon size={16} weight="fill" color="var(--gold)" />,
@@ -34,7 +38,7 @@ const SECTIONS: { id: ContentId; title: string; unit: string; icon: React.ReactN
   },
   {
     id: 'idea_contest', title: '아이디어 공모전', unit: '등', icon: <LightbulbIcon size={16} weight="fill" color="var(--gold)" />,
-    note: '시상할 때 등수별로 지급돼요. 실제 상품 재고가 없으면 시상이 막혀요.',
+    note: '시상할 때 등수별로 지급돼요. 4칸째는 특별 예능상(가장 웃긴 아이디어 하나) — 비워 두면 예능상 없이 시상해요. 실제 상품 재고가 없으면 시상이 막혀요.',
   },
 ]
 
@@ -105,7 +109,7 @@ function ContentSection({ token, section, catalog }: {
     for (let i = 0; i < rows.length; i++) {
       const d = rows[i]
       if (!d.kind) continue
-      const where = `${i + 1}${section.unit}`
+      const where = slotLabel(section.id, i + 1)
       if (d.kind === 'point' || d.kind === 'ticket') {
         const n = Number(d.amount.replace(/[^0-9]/g, ''))
         if (!n) { setMessage({ ok: false, text: `${where}: ${d.kind === 'point' ? '쌀포인트' : '응모권 장수'}를 넣어 주세요` }); return }
@@ -145,16 +149,16 @@ function ContentSection({ token, section, catalog }: {
           ? { ok: false, text: `닫힘 — 재고 없음: ${stockOut.map(p => `${p.slot}단계 ${p.name}`).join(', ')}` }
           : { ok: true, text: '열림 — 고객이 번개 피하기를 할 수 있어요' }
       : data.prizes.length === 0
-        ? { ok: true, text: `등록 전 — 기본값으로 시상돼요 (${data.defaults.map(p => `${p.slot}등 ${p.name}`).join(' · ')})` }
+        ? { ok: true, text: `등록 전 — 기본값으로 시상돼요 (${data.defaults.map(p => `${slotLabel('idea_contest', p.slot)} ${p.name}`).join(' · ')})` }
         : stockOut.length
-          ? { ok: false, text: `재고 없음: ${stockOut.map(p => `${p.slot}등 ${p.name}`).join(', ')} — 이대로는 시상이 막혀요` }
-          : { ok: true, text: `${data.prizes.length}/${data.slots}등 등록됨` }
+          ? { ok: false, text: `재고 없음: ${stockOut.map(p => `${slotLabel('idea_contest', p.slot)} ${p.name}`).join(', ')} — 이대로는 시상이 막혀요` }
+          : { ok: true, text: `${data.prizes.length}/${data.slots}칸 등록됨` }
 
   return (
     <section style={{ border: '1px solid var(--border)', borderRadius: 14, background: 'var(--surface)', padding: '20px 20px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
         {section.icon} {section.title}
-        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)' }}>1~{drafts.length || (section.id === 'lightning' ? 7 : 3)}{section.unit}</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)' }}>{section.id === 'lightning' ? `1~${drafts.length || 7}단계` : '1~3등 · 특별 예능상'}</span>
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '4px 0 12px', lineHeight: 1.6 }}>{section.note}</div>
 
@@ -186,12 +190,12 @@ function ContentSection({ token, section, catalog }: {
               const image = item?.imageUrl ?? (savedPrize?.catalog_item_id === d.itemId ? savedPrize?.image_url : null)
               return (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
-                  <span style={{ width: 44, fontSize: 13, fontWeight: 800, color: d.kind ? 'var(--gold)' : 'var(--text-tertiary)' }}>{i + 1}{section.unit}</span>
+                  <span style={{ minWidth: 44, fontSize: 13, fontWeight: 800, color: d.kind ? 'var(--gold)' : 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{slotLabel(section.id, i + 1)}</span>
                   <select
                     value={d.kind}
                     onChange={e => setRow(i, { kind: e.target.value as Draft['kind'], amount: '', itemId: null, name: '' })}
                     style={{ ...input, width: 130 }}
-                    aria-label={`${i + 1}${section.unit} 상품 종류`}
+                    aria-label={`${slotLabel(section.id, i + 1)} 상품 종류`}
                   >
                     <option value="">비어 있음</option>
                     {KINDS.map(k => <option key={k} value={k}>{CONTENT_PRIZE_KIND_LABEL[k]}</option>)}
@@ -264,7 +268,7 @@ function ContentSection({ token, section, catalog }: {
                 모두 내리기
               </button>
             )}
-            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{filled}/{drafts.length}{section.unit} 채움</span>
+            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{filled}/{drafts.length}칸 채움</span>
           </div>
           {message && (
             <div role="status" style={{ marginTop: 10, fontSize: 13, fontWeight: 600, color: message.ok ? 'var(--success)' : 'var(--danger)' }}>{message.text}</div>

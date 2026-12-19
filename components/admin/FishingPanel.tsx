@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { FishSimpleIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowCounterClockwiseIcon, FishSimpleIcon, ImageIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { ApiError } from '@/lib/api'
 import type { CatalogItem } from '@/lib/catalog'
 import {
-  getFishingAdmin, saveFishingAdmin, TIER_STYLE,
+  getFishingAdmin, saveFishingAdmin, TIER_ORDER, TIER_STYLE, uploadFishingImage,
   type FishingAdmin, type FishingRewardKind, type FishingTier, type FishingTierAdmin,
 } from '@/lib/fishing'
 import CatalogPicker from './CatalogPicker'
@@ -13,6 +13,7 @@ import CatalogPicker from './CatalogPicker'
 /*
  * 상품 게시 > 컨텐츠 > 구름 낚시 — 등급마다 물고기 이름 · 보상 · 확률 · 시즌 재고를 정한다.
  * 확률 합계가 정확히 100%가 아니면 서버가 저장을 거부하고, 저장된 값이 깨져 있으면 낚시가 닫힌다.
+ * 실제 상품 사진은 등록 상품 사진을 쓰고, '사진 바꾸기'로 직접 올리면 그 사진이 고객 화면(확률표 · 결과 카드)에 보인다 (저장해야 반영).
  * 시즌 재고(비우면 무제한)가 0이 되면 그 등급이 다 낚인 것 — SS(운룡)는 0이 되면 낚시 전체가 "상품 준비 중"으로 닫힌다.
  */
 
@@ -23,6 +24,7 @@ interface Draft {
   amount: string
   itemId: number | null
   name: string
+  image: string | null   // 고객에게 보일 상품 사진 — 비우면 등록 상품 사진
   percent: string
   season: string
 }
@@ -32,6 +34,11 @@ const KIND_LABEL: Record<FishingRewardKind, string> = { point: '쌀포인트', t
 const input: React.CSSProperties = {
   background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 8, color: 'var(--text)',
   padding: '7px 10px', fontSize: 13, outline: 'none', boxSizing: 'border-box',
+}
+
+const photoBtn: React.CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 9px', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-secondary)', cursor: 'pointer', whiteSpace: 'nowrap',
 }
 
 const toPercent = (ppm: number) => String(+(ppm / 10_000).toFixed(4))
@@ -45,6 +52,7 @@ function toDrafts(res: FishingAdmin): Draft[] {
     amount: t.reward_kind === 'goods' ? '' : String(t.reward_amount),
     itemId: t.catalog_item_id,
     name: t.reward_kind === 'goods' ? t.reward_name ?? '' : '',
+    image: t.reward_kind === 'goods' ? t.reward_image_url ?? null : null,
     percent: toPercent(t.weight_ppm),
     season: t.season_stock == null ? '' : String(t.season_stock),
   }))
@@ -56,6 +64,27 @@ export default function FishingPanel({ token, catalog }: { token: string; catalo
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [uploading, setUploading] = useState<FishingTier | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const uploadFor = useRef<number>(-1)   // 사진을 고르는 중인 줄
+
+  const pickPhoto = (i: number) => { uploadFor.current = i; fileRef.current?.click() }
+  const onPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    const i = uploadFor.current
+    if (!file || i < 0) return
+    setUploading(drafts[i].tier)
+    setMessage(null)
+    try {
+      const url = await uploadFishingImage(token, file)
+      setRow(i, { image: url })
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof ApiError ? err.message : '사진을 올리지 못했어요.' })
+    } finally {
+      setUploading(null)
+    }
+  }
 
   const apply = (res: FishingAdmin) => { setData(res); setDrafts(toDrafts(res)) }
   useEffect(() => {
@@ -88,6 +117,7 @@ export default function FishingPanel({ token, catalog }: { token: string; catalo
         reward_amount: d.kind === 'goods' ? 1 : amount,
         catalog_item_id: d.kind === 'goods' ? d.itemId : null,
         reward_name: d.kind === 'goods' ? d.name.trim() || null : null,
+        reward_image_url: d.kind === 'goods' ? d.image : null,
         weight_ppm: toPpm(d.percent),
         season_stock: d.season.trim() === '' ? null : Number(d.season.replace(/[^0-9]/g, '')),
       })
@@ -114,7 +144,7 @@ export default function FishingPanel({ token, catalog }: { token: string; catalo
     <section style={{ border: '1px solid var(--border)', borderRadius: 14, background: 'var(--surface)', padding: '20px 20px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
         <FishSimpleIcon size={16} weight="fill" color="var(--gold)" /> 구름 낚시
-        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)' }}>SS · S · A · B · C</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)' }}>{TIER_ORDER.join(' · ')}</span>
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '4px 0 12px', lineHeight: 1.6 }}>
         확률 합계가 정확히 100%여야 저장돼요. 시즌 재고는 그 등급이 낚일 수 있는 남은 수 (비우면 무제한) — SS가 0이 되면 낚시 전체가 &quot;상품 준비 중&quot;으로 닫혀요.
@@ -138,6 +168,7 @@ export default function FishingPanel({ token, catalog }: { token: string; catalo
             </div>
           )}
 
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPhoto} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {drafts.map((d, i) => {
               const item = d.itemId ? catalog?.find(c => c.id === d.itemId) ?? null : null
@@ -146,13 +177,14 @@ export default function FishingPanel({ token, catalog }: { token: string; catalo
                 ? (savedTier?.catalog_item_id === d.itemId ? savedTier.stock ?? null
                   : item ? item.purchasedQty - item.soldQty + item.adjustedQty : null)
                 : null
-              const image = item?.imageUrl ?? (savedTier?.catalog_item_id === d.itemId ? savedTier?.reward_image_url : null)
+              const image = d.image ?? item?.imageUrl ?? null
+              const customPhoto = !!d.image && d.image !== item?.imageUrl   // 직접 올린 사진
               return (
                 <div key={d.tier} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
                   <span style={{ width: 30, fontSize: 14, fontWeight: 800, color: TIER_STYLE[d.tier].color }}>{d.tier}</span>
                   <input value={d.fish} onChange={e => setRow(i, { fish: e.target.value })} maxLength={50} placeholder="물고기 이름"
                     style={{ ...input, width: 120 }} aria-label={`${d.tier} 물고기 이름`} />
-                  <select value={d.kind} onChange={e => setRow(i, { kind: e.target.value as FishingRewardKind, amount: '', itemId: null, name: '' })}
+                  <select value={d.kind} onChange={e => setRow(i, { kind: e.target.value as FishingRewardKind, amount: '', itemId: null, name: '', image: null })}
                     style={{ ...input, width: 112 }} aria-label={`${d.tier} 보상 종류`}>
                     {(Object.keys(KIND_LABEL) as FishingRewardKind[]).map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
                   </select>
@@ -167,10 +199,23 @@ export default function FishingPanel({ token, catalog }: { token: string; catalo
                   ) : (
                     <>
                       {image ? <img src={image} alt="" style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover' }} /> : null}
-                      <CatalogPicker compact items={catalog} selectedId={d.itemId} onSelect={c => setRow(i, { itemId: c?.id ?? null, name: c?.name ?? '' })} />
+                      <CatalogPicker compact items={catalog} selectedId={d.itemId} onSelect={c => setRow(i, { itemId: c?.id ?? null, name: c?.name ?? '', image: null })} />
                       {d.itemId && (
                         <input value={d.name} onChange={e => setRow(i, { name: e.target.value })} placeholder="고객에게 보일 이름" maxLength={200}
                           style={{ ...input, flex: 1, minWidth: 140 }} aria-label={`${d.tier} 고객에게 보일 상품 이름`} />
+                      )}
+                      {d.itemId && (
+                        <span style={{ display: 'inline-flex', gap: 4 }}>
+                          <button type="button" onClick={() => pickPhoto(i)} disabled={uploading !== null} style={photoBtn}
+                            aria-label={`${d.tier} 상품 사진 바꾸기`}>
+                            <ImageIcon size={13} /> {uploading === d.tier ? '올리는 중…' : '사진 바꾸기'}
+                          </button>
+                          {customPhoto && (
+                            <button type="button" onClick={() => setRow(i, { image: null })} style={photoBtn} title="등록 상품 사진으로 되돌리기">
+                              <ArrowCounterClockwiseIcon size={13} /> 원래 사진
+                            </button>
+                          )}
+                        </span>
                       )}
                       {stock != null && (
                         <span style={{ fontSize: 12, fontWeight: 700, color: stock > 0 ? 'var(--text-secondary)' : 'var(--danger)', whiteSpace: 'nowrap' }}>재고 {stock}개</span>

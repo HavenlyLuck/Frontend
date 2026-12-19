@@ -110,9 +110,10 @@ export function getIdeaAdminEntries(token: string, weekStart: string) {
 }
 
 // entryIds: 1등부터 차례로 (1~3개)
-export function awardIdeaWeek(token: string, weekStart: string, entryIds: number[]) {
+// entryIds: 1등부터 차례로 (0~3개) · funEntryId: 특별 예능상 (없으면 null) — 둘 합쳐 1개 이상
+export function awardIdeaWeek(token: string, weekStart: string, entryIds: number[], funEntryId: number | null = null) {
   return request<IdeaAdminEntry[]>(`/idea-contest/admin/weeks/${weekStart}/award`, {
-    method: 'POST', headers: auth(token), body: JSON.stringify({ entry_ids: entryIds }),
+    method: 'POST', headers: auth(token), body: JSON.stringify({ entry_ids: entryIds, fun_entry_id: funEntryId }),
   })
 }
 
@@ -123,6 +124,15 @@ export function hideIdea(token: string, entryId: number, hidden: boolean) {
 }
 
 // ── 표시 도우미 ──
+
+// 특별 예능상 — 1·2·3등과 따로, 가장 웃긴 아이디어 하나에 주는 상. 수상작 rank · 상품 칸(slot) 모두 4 (서버 content_prize.IDEA_FUN_SLOT)
+export const FUN_RANK = 4
+export const FUN_COLOR = '#ff8fc7'
+
+// 등수 이름 — 1등 · 2등 · 3등 · 특별 예능상
+export function rankLabel(rank: number): string {
+  return rank === FUN_RANK ? '특별 예능상' : `${rank}등`
+}
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 // "2026-11-23" → "11월 4주차" (그 주 월요일이 그 달의 몇 번째 주인지)

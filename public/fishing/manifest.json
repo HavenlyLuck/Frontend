@@ -1,5 +1,5 @@
 {
-  "_comment": "구름 낚시 낚이는 것 스프라이트 — 등급별 PNG는 프레임을 가로로 이어 붙인 한 장. C 풍선 · B 비둘기 · A 스카이다이버 · S 번개는 아바타와 같은 픽셀 밀도(PixelLab, 아바타를 스타일 기준으로), SS 운룡은 직접 만든 S자 동양 용 그림(2048px를 원래 100칸 격자로 되돌림, 몸통이 꼬리 쪽으로 물결치게 6장면으로 움직임, 머리는 고정). 화면에는 아트 1픽셀 = 정수 배율로 그린다. 그림을 바꾸면 frameWidth · frameHeight · frames · fps도 맞춰 주세요.",
+  "_comment": "구름 낚시 낚이는 것 스프라이트 — 등급별 PNG는 프레임을 가로로 이어 붙인 한 장. C 풍선 · B 비둘기 · A 스카이다이버 · S 번개는 아바타와 같은 픽셀 밀도(PixelLab, 아바타를 스타일 기준으로), A+ 뭔가 하려던 구름은 scripts/make-fishing-aplus.js로 손으로 찍은 그림(같은 밀도), SS 운룡은 직접 만든 S자 동양 용 그림(2048px를 원래 100칸 격자로 되돌림, 몸통이 꼬리 쪽으로 물결치게 6장면으로 움직임, 머리는 고정). 화면에는 아트 1픽셀 = 정수 배율로 그린다. 그림을 바꾸면 frameWidth · frameHeight · frames · fps도 맞춰 주세요.",
   "C": {
     "src": "/fishing/C.png",
     "frameWidth": 19,
@@ -20,6 +20,13 @@
     "frameHeight": 32,
     "frames": 4,
     "fps": 7
+  },
+  "A+": {
+    "src": "/fishing/Aplus.png",
+    "frameWidth": 34,
+    "frameHeight": 30,
+    "frames": 4,
+    "fps": 5
   },
   "S": {
     "src": "/fishing/S.png",
