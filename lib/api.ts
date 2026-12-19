@@ -1006,6 +1006,7 @@ export interface LedgerStorageItem {
   name: string
   quantity: number
   status: 'ready' | 'requested' | 'shipped' | 'converted' | 'reclaimed'
+  delivered?: boolean   // 배송 완료(직접 전달 포함)
 }
 
 // 판매 한 줄 (결제 1건 · 쌀포인트 구매 1건) — 개인정보 없이 user_id만
@@ -1033,6 +1034,15 @@ export function reclaimStorageItem(token: string, storageItemId: number) {
   return request<unknown>(`/storage/admin/${storageItemId}/reclaim`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+// 배송완료 처리 (관리자) — 배송 신청을 안 했어도 '직접 전달'로 바로 배송 완료. 이미 택배로 보낸 건 완료만 찍는다
+export function completeStorageItems(token: string, storageItemIds: number[]) {
+  return request<{ completed: number }>('/storage/admin/complete', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ storage_item_ids: storageItemIds }),
   })
 }
 

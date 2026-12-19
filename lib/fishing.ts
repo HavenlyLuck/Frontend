@@ -1,4 +1,5 @@
-import { request } from './api'
+import { API_URL, ApiError, apiFetch, request } from './api'
+import { shrinkPhoto } from './image'
 
 /*
  * 구름 낚시 (컨텐츠) — 한 번 던질 때마다 카드 1,000원. 결제가 확인되는 순간 서버(app/crud/fishing.py)가 등급을 정하고
@@ -6,16 +7,17 @@ import { request } from './api'
  * 카드 결제는 lib/payment.ts payWithCard({ order_type: 'fishing_cast', target_id: 0, quantity: 1 }) — payment_id가 중복 방지 키.
  */
 
-export type FishingTier = 'SS' | 'S' | 'A' | 'B' | 'C'
+export type FishingTier = 'SS' | 'S' | 'A+' | 'A' | 'B' | 'C'
 export type FishingRewardKind = 'point' | 'ticket' | 'goods'
 export type FishingPayMethod = 'card' | 'point' | 'ticket'
 
-export const TIER_ORDER: FishingTier[] = ['SS', 'S', 'A', 'B', 'C']
+export const TIER_ORDER: FishingTier[] = ['SS', 'S', 'A+', 'A', 'B', 'C']
 
 // 등급 색 — 화면 · 캔버스 · 결과 카드가 같이 쓴다 (초록은 쓰지 않는다)
 export const TIER_STYLE: Record<FishingTier, { color: string; accent: string; glow: string; label: string }> = {
   SS: { color: '#F25065', accent: '#FFD36A', glow: '242, 80, 101', label: 'SS' },
   S: { color: '#FFD36A', accent: '#FFF1C2', glow: '255, 211, 106', label: 'S' },
+  'A+': { color: '#F08CE0', accent: '#FFDDF6', glow: '240, 140, 224', label: 'A+' },
   A: { color: '#A98BFF', accent: '#E3D8FF', glow: '169, 139, 255', label: 'A' },
   B: { color: '#7FC4FF', accent: '#D8EEFF', glow: '127, 196, 255', label: 'B' },
   C: { color: '#C9CED6', accent: '#F2F2F0', glow: '201, 206, 214', label: 'C' },
@@ -26,6 +28,7 @@ export const CATCH_LINE: Record<FishingTier, string> = {
   C: '지금 어디선가 한 아이가 울고 있어요',
   B: '어쩌다 여기까지 올라왔니..?',
   A: '낙하산... 지금 펴려던 참이었는데요',
+  'A+': '방금 뭔가 하려고 했는데... 뭐였더라',
   S: '번개를 낚아버렸다...',
   SS: '이게.. 진짜 있었네??',
 }
@@ -146,4 +149,14 @@ export function getFishingAdmin(token: string) {
 
 export function saveFishingAdmin(token: string, tiers: FishingTierAdmin[]) {
   return request<FishingAdmin>('/admin/fishing', { method: 'PUT', headers: auth(token), body: JSON.stringify({ tiers }) })
+}
+
+// 상품 사진 올리기 — 주소만 받는다. 등급 설정을 저장할 때 reward_image_url로 보내야 그 사진으로 바뀐다
+export async function uploadFishingImage(token: string, file: File): Promise<string> {
+  const form = new FormData()
+  form.append('image', await shrinkPhoto(file))
+  const res = await apiFetch(`${API_URL}/admin/fishing/image`, { method: 'POST', headers: auth(token), body: form })
+  const data = await res.json().catch(() => null)
+  if (!res.ok || typeof data?.url !== 'string') throw new ApiError(res.status, typeof data?.detail === 'string' ? data.detail : '사진을 올리지 못했어요.')
+  return data.url
 }

@@ -127,7 +127,7 @@ export default function ReviewPage() {
       setReviewable(null)
       getReviewableItems(session.token)
         .then((items) => {
-          // 후기는 응모 당첨 상품 · 쿠지 상위상 · 상점 상품(카드 · 쌀포인트) — 걸러내기는 서버(GET /reviews/reviewable)가 한다
+          // 후기는 배송 완료된 응모 당첨 상품 · 쿠지 상위상 · 상점 상품(카드 · 쌀포인트) — 걸러내기는 서버(GET /reviews/reviewable)가 한다
           setReviewable(items)
           setReviewForm(f => ({ ...f, storageItemId: items[0]?.storage_item_id ?? 0 }))
         })
@@ -426,10 +426,10 @@ export default function ReviewPage() {
               <div className="review-modal-form" style={{ textAlign: 'center', padding: '16px 0' }}>
                 <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>후기를 쓸 수 있는 상품이 없어요</div>
                 <div style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.6 }}>
-                  응모 당첨·쿠지·상점에서 받은 상품이 보관함에 있어야 후기를 쓸 수 있어요.
+                  응모 당첨·쿠지·상점 상품을 배송받은 뒤(배송 완료) 후기를 쓸 수 있어요.
                   <br />상품마다 후기는 한 번만 쓸 수 있어요.
                 </div>
-                <Link href="/mypage/storage" style={{ display: 'inline-block', marginTop: 12, fontSize: 13, color: 'var(--accent)' }}>보관함 보러 가기 →</Link>
+                <Link href="/mypage/shipping" style={{ display: 'inline-block', marginTop: 12, fontSize: 13, color: 'var(--accent)' }}>배송 현황 보러 가기 →</Link>
               </div>
             )}
 

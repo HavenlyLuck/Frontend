@@ -2835,6 +2835,7 @@ a.product-card-home.is-soldout:hover .card-draw-hint { background: rgba(242, 80,
 }
 .contents-card-art {
   position: relative;
+  overflow: hidden;   /* 카드 배경 장식(비 · 눈 · 구름)이 글씨 칸으로 넘치지 않게 */
   height: 160px;
   display: flex;
   align-items: center;
@@ -2888,6 +2889,141 @@ a.product-card-home.is-soldout:hover .card-draw-hint { background: rgba(242, 80,
   font-size: 12px;
   color: var(--gold);
   margin-top: 2px;
+}
+
+/* 아이디어 공모전 — 리뉴얼 배지 · 이번 주 키워드 (lib/features.ts IDEA_CONTEST_KEYWORD · IDEA_CONTEST_RENEWED) */
+.contents-badges { display: flex; gap: 6px; }
+.contents-badge.is-new {
+  background: rgba(243, 201, 79, 0.14);
+  color: var(--gold);
+  border-color: var(--gold-tint-border);
+}
+.contest-hero-title .contents-badge { font-size: 12px; align-self: center; }
+.idea-keyword-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.idea-keyword-chip b { color: var(--gold); font-weight: 800; }
+.idea-keyword {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 22px;
+  margin-bottom: 14px;
+  border: 1px solid var(--gold-tint-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.idea-keyword > div { position: relative; }
+.idea-keyword-label { font-size: 12px; font-weight: 700; color: var(--text-tertiary); }
+.idea-keyword-word { font-size: 26px; font-weight: 800; color: var(--gold); line-height: 1.25; margin: 2px 0 4px; }
+.idea-keyword-hint { font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
+.idea-keyword-icon { position: relative; flex: none; }
+
+/* 크리스마스 주 — 빨강 · 초록과 천천히 내리는 눈 */
+.contents-card.is-xmas .contents-card-art {
+  background:
+    radial-gradient(ellipse at 50% 72%, rgba(212, 175, 106, 0.16), transparent 62%),
+    radial-gradient(ellipse at 12% 100%, rgba(63, 166, 107, 0.22), transparent 48%),
+    radial-gradient(ellipse at 90% 0%, rgba(229, 72, 77, 0.2), transparent 50%),
+    var(--bg-subtle);
+}
+.contents-card.is-xmas .idea-keyword-chip svg { color: #4FBF7F; }
+.contents-card.is-xmas .idea-keyword-chip b { color: #FF6B70; }
+.idea-keyword.is-xmas {
+  border-color: rgba(229, 72, 77, 0.38);
+  background:
+    radial-gradient(ellipse at 0% 100%, rgba(63, 166, 107, 0.22), transparent 45%),
+    radial-gradient(ellipse at 100% 0%, rgba(229, 72, 77, 0.2), transparent 50%),
+    var(--surface);
+}
+.idea-keyword.is-xmas .idea-keyword-word { color: #FF6B70; }
+.idea-keyword.is-xmas .idea-keyword-icon { color: #4FBF7F; filter: drop-shadow(0 0 10px rgba(79, 191, 127, 0.45)); }
+.xmas-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* 칸 크기가 서로 맞지 않는 세 겹이라 줄 맞춘 점선이 아니라 흩날리는 눈처럼 보인다 */
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.9) 1.4px, transparent 2px),
+    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.6) 1px, transparent 1.5px),
+    radial-gradient(circle at 45% 85%, rgba(255, 255, 255, 0.45) 0.9px, transparent 1.3px);
+  background-size: 97px 89px, 61px 73px, 43px 53px;
+  animation: xmas-snow 14s linear infinite;
+  opacity: 0.55;
+}
+/* 키워드 띠는 글씨가 있는 왼쪽은 옅게, 오른쪽으로 갈수록 눈이 보인다 */
+.idea-keyword .xmas-snow {
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.25), #000 75%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.25), #000 75%);
+}
+@keyframes xmas-snow {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 445px, 0 438px, 0 424px; }   /* 각 칸 높이의 배수만큼 내려가 이음매 없이 반복 */
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snow { animation: none; }
+}
+@media (max-width: 640px) {
+  .idea-keyword { padding: 16px; gap: 12px; }
+  .idea-keyword-word { font-size: 22px; }
+}
+
+/* 번개 피하기 카드 — 보라 폭풍 빛과 비스듬히 내리는 비 */
+.contents-card.is-storm .contents-card-art {
+  background:
+    radial-gradient(ellipse at 50% 68%, rgba(212, 175, 106, 0.2), transparent 55%),
+    radial-gradient(ellipse at 15% 0%, rgba(124, 108, 255, 0.26), transparent 55%),
+    radial-gradient(ellipse at 95% 100%, rgba(70, 110, 200, 0.2), transparent 50%),
+    var(--bg-subtle);
+}
+.storm-rain {
+  position: absolute;
+  inset: -30%;
+  pointer-events: none;
+  transform: rotate(14deg);   /* 짧은 세로 빗방울을 통째로 기울여 비스듬히 내리게 */
+  /* 칸 크기가 서로 다른 두 겹 — 줄 맞춘 무늬가 아니라 흩뿌린 빗방울처럼 보인다 */
+  background-image:
+    radial-gradient(1px 10px at 30% 40%, rgba(200, 212, 255, 0.55), transparent),
+    radial-gradient(1px 7px at 70% 80%, rgba(200, 212, 255, 0.35), transparent);
+  background-size: 41px 67px, 29px 47px;
+  animation: storm-rain 1.4s linear infinite;
+}
+@keyframes storm-rain {
+  to { background-position: 0 268px, 0 188px; }   /* 칸 높이의 4배만큼 — 이음매 없이 반복 */
+}
+
+/* 구름 낚시 카드 — 밤하늘과 천천히 흘러가는 구름 */
+.contents-card.is-cloudsea .contents-card-art {
+  background:
+    radial-gradient(ellipse at 50% 60%, rgba(242, 80, 101, 0.16), transparent 52%),
+    radial-gradient(ellipse at 50% 120%, rgba(120, 140, 190, 0.3), transparent 60%),
+    linear-gradient(180deg, rgba(40, 46, 70, 0.5), transparent 70%),
+    var(--bg-subtle);
+}
+.cloudsea-drift {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 60px 14px at 30% 22%, rgba(200, 210, 235, 0.22), transparent 70%),
+    radial-gradient(ellipse 90px 18px at 75% 80%, rgba(200, 210, 235, 0.2), transparent 70%),
+    radial-gradient(ellipse 50px 10px at 60% 45%, rgba(255, 255, 255, 0.08), transparent 70%);
+  background-size: 260px 100%, 340px 100%, 200px 100%;
+  background-repeat: repeat-x;
+  animation: cloudsea-drift 40s linear infinite;
+}
+@keyframes cloudsea-drift {
+  to { background-position: 520px 0, 340px 0, 400px 0; }   /* 칸 너비의 배수 — 이음매 없이 반복 */
+}
+@media (prefers-reduced-motion: reduce) {
+  .storm-rain, .cloudsea-drift { animation: none; }
 }
 
 /* 아바타 자랑 대회 */
@@ -3231,6 +3367,22 @@ a.product-card-home.is-soldout:hover .card-draw-hint { background: rgba(242, 80,
   white-space: nowrap;
 }
 .idea-prize-reward b { color: var(--text); }
+.idea-prize-side { display: flex; flex-direction: column; gap: 10px; }
+/* 특별 예능상 — 1·2·3등 시상대 아래 한 줄 (분홍) */
+.idea-fun-prize {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(255, 143, 199, 0.45);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, #ff8fc7 8%, var(--bg-subtle));
+}
+.idea-fun-prize > svg { flex: none; transform: rotate(-8deg); }
+.idea-fun-prize > div:nth-child(2) { flex: 1; min-width: 0; }
+.idea-fun-prize-title { font-size: 14px; font-weight: 800; color: #ff8fc7; }
+.idea-fun-prize-desc { font-size: 12px; color: var(--text-tertiary); }
+.idea-intro-text b.is-fun { color: #ff8fc7; }
 .idea-steps {
   list-style: none;
   margin: 0 0 18px;

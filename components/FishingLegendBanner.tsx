@@ -33,11 +33,10 @@ export default function FishingLegendBanner() {
   useEffect(() => {
     if (!FISHING_OPEN) return
     load()
-    // 미리보기(?debugTier=SS)는 서버 기록이 없으니 detail로 바로 띄운다
+    // 미리보기 · 데모(cast_id < 0)는 실제로 낚은 게 아니라 띄우지 않는다
     const onLegend = (e: Event) => {
       const id = (e as CustomEvent<{ cast_id: number }>).detail?.cast_id ?? 0
-      if (id < 0) setLegend({ cast_id: id, tier: 'SS', fish_name: '운룡', reward_name: '', nickname: '미리보기', created_at: new Date().toISOString() })
-      else load()
+      if (id > 0) load()
     }
     window.addEventListener(FISHING_LEGEND_EVENT, onLegend)
     return () => window.removeEventListener(FISHING_LEGEND_EVENT, onLegend)
