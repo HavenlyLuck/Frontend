@@ -71,7 +71,7 @@ const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5),
 
 // 4×4 바이어 디더 — 두 색 사이를 점무늬로 섞는다
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-const dither = (x: number, y: number, v: number, n: number) => {
+export const dither = (x: number, y: number, v: number, n: number) => {
   const t = (BAYER[((y & 3) << 2) | (x & 3)] + 0.5) / 16
   return Math.max(0, Math.min(n - 1, Math.floor(clamp01(v) * (n - 1) + t)))
 }
@@ -90,7 +90,7 @@ function noise(x: number, y: number, period: number, seed: number) {
   return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy
 }
 // 겹 노이즈. puffy면 |2n-1| — 위로 둥근 혹 · 혹 사이는 날카로운 골 (뭉게구름 윗면)
-function fbm(x: number, y: number, tw: number, cell: number, seed: number, oct = 4, puffy = false) {
+export function fbm(x: number, y: number, tw: number, cell: number, seed: number, oct = 4, puffy = false) {
   let sum = 0, amp = 1, norm = 0, p = Math.max(1, Math.round(tw / cell))
   for (let o = 0; o < oct; o++) {
     let n = noise((x * p) / tw, (y * p) / tw, p, seed + o * 17)
@@ -98,6 +98,55 @@ function fbm(x: number, y: number, tw: number, cell: number, seed: number, oct =
     sum += n * amp; norm += amp; amp *= 0.5; p *= 2
   }
   return sum / norm
+}
+
+// 칸마다 색을 정해 아트 해상도 그대로 그린 캔버스 (null이면 투명)
+export function paintPixels(w: number, h: number, fn: (x: number, y: number) => string | null) {
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, w); c.height = Math.max(1, h)
+  const x = c.getContext('2d')!
+  const img = x.createImageData(c.width, c.height)
+  const cache = new Map<string, readonly [number, number, number]>()
+  for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) {
+    const col = fn(xx, y)
+    if (!col) continue
+    let v = cache.get(col)
+    if (!v) { v = hex(col); cache.set(col, v) }
+    const i = (y * c.width + xx) * 4
+    img.data[i] = v[0]; img.data[i + 1] = v[1]; img.data[i + 2] = v[2]; img.data[i + 3] = 255
+  }
+  x.putImageData(img, 0, 0)
+  return c
+}
+
+// 픽셀 번개 줄기 — 흰 심 + 색 테두리 + 옅은 빛 번짐. reveal만큼만 위에서부터 그린다
+export function drawPixelBolt(ctx: CanvasRenderingContext2D, pts: Float32Array, intensity: number, color: [number, number, number], w: number, reveal = 1) {
+  const n = Math.max(2, Math.floor((pts.length / 2) * reveal))
+  // 빛 번짐 (빛 효과)
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(pts[0], pts[1])
+  for (let i = 1; i < n; i++) ctx.lineTo(pts[i * 2], pts[i * 2 + 1])
+  ctx.lineWidth = 5 * w
+  ctx.strokeStyle = `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${0.16 * intensity})`
+  ctx.stroke()
+  // 픽셀 몸통
+  const core = `rgba(255, 255, 255, ${Math.min(1, intensity * 1.1)})`
+  const edge = `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${Math.min(1, intensity)})`
+  for (let i = 0; i < n - 1; i++) {
+    const x0 = pts[i * 2], y0 = pts[i * 2 + 1], x1 = pts[i * 2 + 2], y1 = pts[i * 2 + 3]
+    const m = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) + 1
+    for (let j = 0; j <= m; j++) {
+      const x = Math.round(x0 + ((x1 - x0) * j) / m), y = Math.round(y0 + ((y1 - y0) * j) / m)
+      ctx.fillStyle = edge
+      ctx.fillRect(x - 1, y, w + 2, 1)
+      ctx.fillStyle = core
+      ctx.fillRect(x, y, w, 1)
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over'
 }
 
 type Phase = 'idle' | 'casting' | 'waiting' | 'reeling' | 'storm' | 'leaping' | 'landed'
@@ -109,7 +158,8 @@ interface Ember { pts: Float32Array; t: number; life: number; c: [number, number
 interface Mote { x: number; y: number; vx: number; vy: number; t: number; life: number; c: [number, number, number] }
 interface Ripple { x: number; y: number; t: number; life: number; r: number; c: [number, number, number] }
 
-export interface FishingOptions { reducedMotion?: boolean }
+// pixel: 아트 1픽셀 = 화면 몇 px (비우면 화면 폭에 맞춰 3 · 4). 컨텐츠 목록의 작은 카드는 2
+export interface FishingOptions { reducedMotion?: boolean; pixel?: number }
 
 export class FishingEngine {
   private canvas: HTMLCanvasElement
@@ -126,6 +176,7 @@ export class FishingEngine {
   private last = 0
   private time = 0
   private reduced: boolean
+  private pixel?: number
   private ro: ResizeObserver | null = null
   private io: IntersectionObserver | null = null
 
@@ -209,6 +260,7 @@ export class FishingEngine {
     if (!ctx) throw new Error('canvas 2d not supported')
     this.ctx = ctx
     this.reduced = !!opts.reducedMotion
+    this.pixel = opts.pixel
     this.resize()
     this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(canvas)
@@ -280,6 +332,7 @@ export class FishingEngine {
       this.body = body
       this.arm = arm
       this.grip = grip
+      if (!this.running) { this.update(0); this.draw() }   // 멈춘 장면(움직임 줄이기 카드)에도 캐릭터가 보이고 찌가 제자리에 오게
     }
     raw.src = src
   }
@@ -482,14 +535,14 @@ export class FishingEngine {
     this.W = W
     this.H = H
     this.k = k
-    this.S = W < 600 ? 3 : 4
+    this.S = this.pixel ?? (W < 600 ? 3 : 4)
     this.AW = Math.ceil(W / this.S)
     this.AH = Math.ceil(H / this.S)
     this.canvas.width = W * k
     this.canvas.height = H * k
     this.prerender()
     this.initRain()
-    if (!this.raf || !this.running) this.draw()
+    if (!this.raf || !this.running) { this.update(0); this.draw() }
   }
 
   // ── 구도 (아트 픽셀 좌표) ──
@@ -555,26 +608,7 @@ export class FishingEngine {
 
   private prerender() {
     const { AW, AH } = this
-    const mk = (w: number, h: number) => {
-      const c = document.createElement('canvas')
-      c.width = Math.max(1, w); c.height = Math.max(1, h)
-      return [c, c.getContext('2d')!] as const
-    }
-    const paint = (w: number, h: number, fn: (x: number, y: number) => string | null) => {
-      const [c, x] = mk(w, h)
-      const img = x.createImageData(c.width, c.height)
-      const cache = new Map<string, readonly [number, number, number]>()
-      for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) {
-        const col = fn(xx, y)
-        if (!col) continue
-        let v = cache.get(col)
-        if (!v) { v = hex(col); cache.set(col, v) }
-        const i = (y * c.width + xx) * 4
-        img.data[i] = v[0]; img.data[i + 1] = v[1]; img.data[i + 2] = v[2]; img.data[i + 3] = 255
-      }
-      x.putImageData(img, 0, 0)
-      return c
-    }
+    const paint = paintPixels
     const sea = this.seaY()
     const TW = AW * 2   // 흐르는 띠 폭 (이어 붙여 돈다)
 
@@ -1360,33 +1394,7 @@ export class FishingEngine {
 
   // 픽셀 번개 — 흰 심(굵기 w) + 등급 색 테두리 픽셀, 바깥은 부드러운 빛
   private pixelBolt(pts: Float32Array, intensity: number, color: [number, number, number], w: number, reveal = 1) {
-    const { ctx } = this
-    const n = Math.max(2, Math.floor((pts.length / 2) * reveal))
-    // 빛 번짐 (빛 효과)
-    ctx.globalCompositeOperation = 'lighter'
-    ctx.lineJoin = 'round'
-    ctx.lineCap = 'round'
-    ctx.beginPath()
-    ctx.moveTo(pts[0], pts[1])
-    for (let i = 1; i < n; i++) ctx.lineTo(pts[i * 2], pts[i * 2 + 1])
-    ctx.lineWidth = 5 * w
-    ctx.strokeStyle = `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${0.16 * intensity})`
-    ctx.stroke()
-    // 픽셀 몸통
-    const core = `rgba(255, 255, 255, ${Math.min(1, intensity * 1.1)})`
-    const edge = `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${Math.min(1, intensity)})`
-    for (let i = 0; i < n - 1; i++) {
-      const x0 = pts[i * 2], y0 = pts[i * 2 + 1], x1 = pts[i * 2 + 2], y1 = pts[i * 2 + 3]
-      const m = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) + 1
-      for (let j = 0; j <= m; j++) {
-        const x = Math.round(x0 + ((x1 - x0) * j) / m), y = Math.round(y0 + ((y1 - y0) * j) / m)
-        ctx.fillStyle = edge
-        ctx.fillRect(x - 1, y, w + 2, 1)
-        ctx.fillStyle = core
-        ctx.fillRect(x, y, w, 1)
-      }
-    }
-    ctx.globalCompositeOperation = 'source-over'
+    drawPixelBolt(this.ctx, pts, intensity, color, w, reveal)
   }
 
   private drawBolt(b: Bolt) {

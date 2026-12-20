@@ -11,6 +11,7 @@ import { FUN_RANK, getIdeaContest, type IdeaContestCurrent } from "@/lib/ideaCon
 const prizeText = (p: IdeaContestCurrent["prizes"][number]) =>
   !p.kind || p.kind === "ticket" ? `쌀 응모권 ${p.ssal_ticket}장` : p.name ?? "상품";
 import { AVATAR_CONTEST_OPEN, FISHING_NEW, FISHING_OPEN, IDEA_CONTEST_KEYWORD, IDEA_CONTEST_OPEN, IDEA_CONTEST_RENEWED, LIGHTNING_OPEN } from "@/lib/features";
+import { FishingCardScene, LightningCardScene } from "./CardScenes";
 import { getFishingConfig, type FishingConfig } from "@/lib/fishing";
 
 // 아바타로 즐기는 컨텐츠 모음 — 앞으로 생길 컨텐츠도 여기에 카드로 추가한다
@@ -47,17 +48,9 @@ export default function ContentsPage() {
 
       <div className="contents-grid">
         {FISHING_OPEN ? (
-          <Link href="/contents/fishing" className="contents-card is-live is-cloudsea">
+          <Link href="/contents/fishing" className="contents-card is-live">
             <div className="contents-card-art">
-              <span className="cloudsea-drift" aria-hidden="true" />
-              {/* 운룡 스프라이트 첫 프레임 (86×102 × 6장, 정수 1배 — public/fishing/manifest.json) */}
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 86, height: 102, display: "inline-block", imageRendering: "pixelated",
-                  backgroundImage: "url(/fishing/SS.png)", backgroundSize: "516px 102px", backgroundRepeat: "no-repeat",
-                }}
-              />
+              <FishingCardScene />
             </div>
             <div className="contents-card-body">
               <div className="contents-badges">
@@ -91,10 +84,9 @@ export default function ContentsPage() {
         )}
 
         {LIGHTNING_OPEN ? (
-          <Link href="/contents/lightning" className="contents-card is-live is-storm">
+          <Link href="/contents/lightning" className="contents-card is-live">
             <div className="contents-card-art">
-              <span className="storm-rain" aria-hidden="true" />
-              <LightningIcon size={64} weight="fill" color="var(--gold)" />
+              <LightningCardScene />
             </div>
             <div className="contents-card-body">
               <span className="contents-badge is-live">상시 진행</span>
