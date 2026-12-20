@@ -27,9 +27,9 @@ interface Draft {
 const EMPTY: Draft = { kind: '', amount: '', itemId: null, name: '' }
 const KINDS: ContentPrizeKind[] = ['point', 'ticket', 'goods', 'avatar_voucher']
 
-// 칸 이름 — 번개 피하기 '3단계', 공모전 '2등' · 4칸째 '특별 예능상' (서버 content_prize.slot_label과 같다)
+// 칸 이름 — 번개 피하기 '3단계', 공모전 '2등' · 4칸째 '천운 특별상' (서버 content_prize.slot_label과 같다)
 const slotLabel = (id: ContentId, slot: number) =>
-  id === 'lightning' ? `${slot}단계` : slot === 4 ? '특별 예능상' : `${slot}등`
+  id === 'lightning' ? `${slot}단계` : slot === 4 ? '천운 특별상' : `${slot}등`
 
 const SECTIONS: { id: ContentId; title: string; unit: string; icon: React.ReactNode; note: string }[] = [
   {
@@ -38,7 +38,7 @@ const SECTIONS: { id: ContentId; title: string; unit: string; icon: React.ReactN
   },
   {
     id: 'idea_contest', title: '아이디어 공모전', unit: '등', icon: <LightbulbIcon size={16} weight="fill" color="var(--gold)" />,
-    note: '시상할 때 등수별로 지급돼요. 4칸째는 특별 예능상(가장 웃긴 아이디어 하나) — 비워 두면 예능상 없이 시상해요. 실제 상품 재고가 없으면 시상이 막혀요.',
+    note: '시상할 때 등수별로 지급돼요. 4칸째는 천운 특별상(센스 있는 아이디어가 있을 때만 하나) — 비워 두면 특별상 없이 시상해요. 실제 상품 재고가 없으면 시상이 막혀요.',
   },
 ]
 
@@ -158,7 +158,7 @@ function ContentSection({ token, section, catalog }: {
     <section style={{ border: '1px solid var(--border)', borderRadius: 14, background: 'var(--surface)', padding: '20px 20px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
         {section.icon} {section.title}
-        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)' }}>{section.id === 'lightning' ? `1~${drafts.length || 7}단계` : '1~3등 · 특별 예능상'}</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)' }}>{section.id === 'lightning' ? `1~${drafts.length || 7}단계` : '1~3등 · 천운 특별상'}</span>
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '4px 0 12px', lineHeight: 1.6 }}>{section.note}</div>
 

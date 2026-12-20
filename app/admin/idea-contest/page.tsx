@@ -21,14 +21,14 @@ const smallBtn = (active = false): React.CSSProperties => ({
   background: active ? 'var(--accent-tint)' : 'var(--surface)', color: active ? 'var(--accent-fg)' : 'var(--text-secondary)',
 })
 
-// 아바타 아이디어 공모전 — 주가 끝나면 응모작 중 1·2·3등과 특별 예능상(가장 웃긴 아이디어 하나, 고르지 않아도 됨)을 골라 상품을 지급한다 (등수별 상품은 상품 게시 > 컨텐츠, lib/contentPrizes.ts)
+// 아바타 아이디어 공모전 — 주가 끝나면 응모작 중 1·2·3등과 천운 특별상(센스 있는 아이디어가 있을 때만 하나, 고르지 않아도 됨)을 골라 상품을 지급한다 (등수별 상품은 상품 게시 > 컨텐츠, lib/contentPrizes.ts)
 export default function AdminIdeaContestPage() {
   const token = useAdminToken()
   const [weeks, setWeeks] = useState<IdeaAdminWeek[] | null>(null)
   const [week, setWeek] = useState<string | null>(null)
   const [entries, setEntries] = useState<IdeaAdminEntry[] | null>(null)
   const [picks, setPicks] = useState<(number | null)[]>([null, null, null])   // 1·2·3등에 고른 응모작
-  const [funPick, setFunPick] = useState<number | null>(null)                 // 특별 예능상에 고른 응모작
+  const [funPick, setFunPick] = useState<number | null>(null)                 // 천운 특별상에 고른 응모작
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   // 등수별 상품 이름 — 등록 전이면 기본값(응모권 10·7·5장)
@@ -125,7 +125,7 @@ export default function AdminIdeaContestPage() {
     <div>
       <AdminPageHeader
         title="아이디어 공모전"
-        description="천운 아바타 아이디어 공모전 — 고객이 그림판으로 그린 아이디어 중 매주 3명과 특별 예능상(가장 웃긴 아이디어, 선택)을 뽑아요. 주가 끝난 뒤(월요일 0시 이후) 고를 수 있고, 확정하면 상품 게시 > 컨텐츠에 등록한 등수별 상품이 바로 지급돼요."
+        description="천운 아바타 아이디어 공모전 — 고객이 그림판으로 그린 아이디어 중 매주 3명과 천운 특별상(센스 있는 아이디어가 있을 때만, 선택)을 뽑아요. 주가 끝난 뒤(월요일 0시 이후) 고를 수 있고, 확정하면 상품 게시 > 컨텐츠에 등록한 등수별 상품이 바로 지급돼요."
         actions={<button style={smallBtn()} onClick={() => { loadWeeks(); loadEntries() }}><ArrowClockwiseIcon size={14} /> 새로고침</button>}
       />
 
@@ -162,7 +162,7 @@ export default function AdminIdeaContestPage() {
           })}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, color: funPick != null ? 'var(--text)' : 'var(--text-tertiary)' }}>
             <MaskHappyIcon size={15} weight="fill" color={FUN_COLOR} />
-            <b>특별 예능상</b> {funPick != null ? `${byId.get(funPick)?.nickname} · ${byId.get(funPick)?.title}` : '고르지 않음 (선택)'}
+            <b>천운 특별상</b> {funPick != null ? `${byId.get(funPick)?.nickname} · ${byId.get(funPick)?.title}` : '고르지 않음 (선택)'}
           </span>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             {!gapless && <span style={{ fontSize: 12, color: 'var(--danger)' }}>1등부터 차례로 골라주세요</span>}
@@ -211,7 +211,7 @@ export default function AdminIdeaContestPage() {
                       <button key={i} style={smallBtn(picks[i] === e.entry_id)} onClick={() => pick(i, e.entry_id)}>{i + 1}등</button>
                     ))}
                     {canAward && !e.hidden && (
-                      <button style={smallBtn(funPick === e.entry_id)} onClick={() => pickFun(e.entry_id)}>예능상</button>
+                      <button style={smallBtn(funPick === e.entry_id)} onClick={() => pickFun(e.entry_id)}>특별상</button>
                     )}
                     {!e.rank && (
                       <button style={{ ...smallBtn(), marginLeft: 'auto' }} onClick={() => toggleHidden(e)}>

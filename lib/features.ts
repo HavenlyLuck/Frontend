@@ -26,7 +26,7 @@ export const AVATAR_CONTEST_OPEN = false;
 // 상품은 관리자 상품 게시 > 컨텐츠 탭에서 7단계를 모두 등록해야 시작할 수 있다 (덜 등록됐으면 게임 화면에 "상품 준비 중")
 export const LIGHTNING_OPEN = true;
 
-// 메인 배너 두 번째 장에 우선으로 띄울 응모 상품 번호 (앞에 있을수록 먼저).
+// 메인 배너의 서비스 소개 장에 우선으로 띄울 응모 상품 번호 (앞에 있을수록 먼저).
 // 판매 중(매진 전)일 때만 뜨고, 끝났거나 없으면 평소처럼 가장 많이 팔린 응모를 띄운다. 비우면 평소대로
 export const HERO_PINNED_RAFFLE_IDS: number[] = [
   7, // 극장판 체인소맨 레제편 레제 (S-FIRE)
@@ -43,3 +43,6 @@ export const FISHING_OPEN = true;
 
 // 구름 낚시 'NEW' 배지 (컨텐츠 카드) — 충분히 알렸으면 false
 export const FISHING_NEW = true;
+
+// 메인 배너 첫 장의 '구름 낚시 OPEN!' — 충분히 알렸으면 false (FISHING_OPEN이 false면 같이 사라진다)
+export const FISHING_BANNER = true;
