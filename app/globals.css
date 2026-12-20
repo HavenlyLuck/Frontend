@@ -3368,7 +3368,7 @@ a.product-card-home.is-soldout:hover .card-draw-hint { background: rgba(242, 80,
 }
 .idea-prize-reward b { color: var(--text); }
 .idea-prize-side { display: flex; flex-direction: column; gap: 10px; }
-/* 특별 예능상 — 1·2·3등 시상대 아래 한 줄 (분홍) */
+/* 천운 특별상 — 1·2·3등 시상대 아래 한 줄 (분홍) */
 .idea-fun-prize {
   display: flex;
   align-items: center;
@@ -3725,6 +3725,7 @@ a.product-card-home.is-soldout:hover .card-draw-hint { background: rgba(242, 80,
   font-weight: 800;
   color: var(--text);
 }
+.idea-winners-none { padding: 4px 2px 0; font-size: 12.5px; color: var(--text-tertiary); }
 .idea-winner {
   display: flex;
   align-items: center;
@@ -8509,6 +8510,20 @@ a.review-private-hint { flex-shrink: 0; text-decoration: underline; }
 }
 .home-promo-benefits b { font-weight: 800; }
 .home-promo-benefits small { font-size: 18px; font-weight: 500; color: var(--text-secondary); margin-left: 4px; }
+
+/* 구름 낚시 오픈 — 캐릭터와 운룡이 가장자리 가까이 있어 타원 대신 네 변만 흐린다 */
+.home-promo-benefits em { font-style: normal; font-weight: 800; color: var(--gold); }
+.is-fishing .home-promo-art img {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+
+/* PC에서는 흐려지는 여백만큼 키워 운룡을 크게 보여준다 */
+@media (min-width: 861px) {
+  .is-fishing .home-promo-art { transform: scale(1.16); }
+}
 
 /* 오픈 기념 — 픽셀 말풍선 */
 .pixel-bubble {

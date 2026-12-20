@@ -21,9 +21,11 @@ import {
 import type { WearSlot } from '@/lib/avatar/shopItems'
 
 const RANK_COLOR: Record<number, string> = { 1: '#f3c94f', 2: '#cfd6e2', 3: '#d49a6a', [FUN_RANK]: FUN_COLOR }
-// 수상 표시 아이콘 — 등수는 왕관, 특별 예능상은 웃는 가면
+// 수상 표시 아이콘 — 등수는 왕관, 천운 특별상은 가면
 const RankIcon = ({ rank, size }: { rank: number; size: number }) =>
   rank === FUN_RANK ? <MaskHappyIcon size={size} weight="fill" /> : <CrownIcon size={size} weight="fill" />
+// 천운 특별상을 시작한 주 — 그 전 주의 수상작에는 '특별상이 없어요'를 띄우지 않는다
+const FUN_SINCE_WEEK = '2026-12-21'
 const TITLE_MAX = 40
 const DESC_MAX = 300
 
@@ -195,9 +197,9 @@ export default function IdeaContestPage() {
         <div className="idea-intro-text">
           <div className="idea-intro-title">갖고 싶은 아바타 아이템, 직접 그려 주세요</div>
           <p>
-            모자 · 옷 · 소품 · 배경 무엇이든 좋아요. 그림판에서 직접 그려서 응모해요. 잘 그리지 않아도 괜찮아요, 아이디어가 중요해요!
-            매주 아이디어가 좋은 <b>3명</b>을 뽑아 <b>상품</b>을 드리고, 뽑힌 아이디어는 실제 아이템으로 만들어질 수 있어요.
-            {fun && <> 느작없는 아이디어 하나는 <b className="is-fun">특별 예능상</b>을 받아요.</>}
+            모자 · 옷 · 소품 · 배경 무엇이든 좋아요. 그림판에서 직접 그려서 응모해요. 잘 그리지 않아도 괜찮아요, 편하게 참여해 주세요!
+            매주 <b>3명</b>을 뽑아 <b>상품</b>을 드리고, 뽑힌 아이디어는 실제 아이템으로 만들어질 수 있어요.
+            {fun && <> 천운이 보기에 센스 있는 아이디어가 있으면 <b className="is-fun">천운 특별상</b>도 드려요.</>}
           </p>
         </div>
         <div className="idea-prize-side">
@@ -218,13 +220,13 @@ export default function IdeaContestPage() {
             </div>
           ))}
         </div>
-        {/* 특별 예능상 — 등수와 따로, 가장 웃긴 아이디어 하나 (상품 게시 > 컨텐츠 4칸째에 등록돼 있을 때만) */}
+        {/* 천운 특별상 — 등수와 따로, 센스 있는 아이디어가 있는 주에만 하나 (상품 게시 > 컨텐츠 4칸째에 등록돼 있을 때만) */}
         {fun && (
           <div className="idea-fun-prize">
             <MaskHappyIcon size={26} weight="fill" color={FUN_COLOR} />
             <div>
-              <div className="idea-fun-prize-title">특별 예능상</div>
-              <div className="idea-fun-prize-desc">느작없는 아이디어가 당첨됩니다.</div>
+              <div className="idea-fun-prize-title">천운 특별상</div>
+              <div className="idea-fun-prize-desc">센스 있는 아이디어가 있을 때만 드려요</div>
             </div>
             <div className="idea-prize-reward">
               {fun.kind === 'goods' && fun.image_url ? (
@@ -354,8 +356,9 @@ export default function IdeaContestPage() {
           <ul className="contest-rules">
             <li>그림판에서 직접 그린 그림으로 응모합니다. 한 사람이 한 주에 <b>{contest.max_entries_per_week}개</b>만 올릴 수 있습니다.</li>
             <li>매주 월요일 0시에 새 공모전이 열리고, 일요일 자정에 마감합니다.</li>
-            <li>마감 후 운영진이 아이디어가 좋은 3명{fun && '과 특별 예능상 1명'}을 뽑아 공지사항에서 발표합니다.</li>
-            <li>좋아요와 완성도를 기준으로 운영진이 선정합니다.</li>
+            <li>마감 후 운영진이 1·2·3등을 뽑아 공지사항에서 발표합니다.</li>
+            <li>1·2·3등은 좋아요 수와 완성도를 복합적으로 보고 선정합니다.</li>
+            {fun && <li>천운 특별상은 천운이 보기에 센스 있는 아이디어가 있을 때만 드립니다. 뽑히지 않는 주도 있습니다.</li>}
             <li>쌀 응모권은 보관함에 바로 들어가고, 응모 상품에서 결제 대신 쓸 수 있습니다.</li>
             <li>다른 사람의 그림을 베끼거나, 주제와 관계없는 그림은 가려질 수 있습니다.</li>
             <li>올린 그림은 아이템 제작과 사이트 홍보에 쓰일 수 있습니다. 마감 전까지는 지우고 다시 그릴 수 있습니다.</li>
@@ -376,6 +379,9 @@ export default function IdeaContestPage() {
                   </div>
                 </button>
               ))}
+              {lastWinners.week_start >= FUN_SINCE_WEEK && !lastWinners.winners.some(w => w.rank === FUN_RANK) && (
+                <div className="idea-winners-none">{weekLabel(lastWinners.week_start)}는 특별상이 없어요</div>
+              )}
             </div>
           )}
         </div>

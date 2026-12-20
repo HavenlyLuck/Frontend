@@ -3,7 +3,7 @@ import { SLOT_LABELS, WEAR_SLOTS, type WearSlot } from './avatar/shopItems'
 
 /*
  * 아바타 아이디어 공모전 (컨텐츠) — "이런 아바타 아이템이 있으면 좋겠다"를 그림·사진으로 올리고,
- * 한 주(한국 시간 월요일 0시 ~ 다음 월요일 0시)가 끝나면 운영자가 아이디어가 좋은 3명을 뽑는다.
+ * 한 주(한국 시간 월요일 0시 ~ 다음 월요일 0시)가 끝나면 운영자가 좋아요 수와 완성도를 복합적으로 보고 3명을 뽑는다.
  * 1등 쌀 응모권 10장, 2등 7장, 3등 5장 — 보관함의 쌀 응모권으로 바로 들어간다.
  */
 
@@ -110,7 +110,7 @@ export function getIdeaAdminEntries(token: string, weekStart: string) {
 }
 
 // entryIds: 1등부터 차례로 (1~3개)
-// entryIds: 1등부터 차례로 (0~3개) · funEntryId: 특별 예능상 (없으면 null) — 둘 합쳐 1개 이상
+// entryIds: 1등부터 차례로 (0~3개) · funEntryId: 천운 특별상 (없으면 null) — 둘 합쳐 1개 이상
 export function awardIdeaWeek(token: string, weekStart: string, entryIds: number[], funEntryId: number | null = null) {
   return request<IdeaAdminEntry[]>(`/idea-contest/admin/weeks/${weekStart}/award`, {
     method: 'POST', headers: auth(token), body: JSON.stringify({ entry_ids: entryIds, fun_entry_id: funEntryId }),
@@ -125,13 +125,13 @@ export function hideIdea(token: string, entryId: number, hidden: boolean) {
 
 // ── 표시 도우미 ──
 
-// 특별 예능상 — 1·2·3등과 따로, 가장 웃긴 아이디어 하나에 주는 상. 수상작 rank · 상품 칸(slot) 모두 4 (서버 content_prize.IDEA_FUN_SLOT)
+// 천운 특별상 — 1·2·3등과 따로, 센스 있는 아이디어가 있는 주에만 하나에 주는 상. 수상작 rank · 상품 칸(slot) 모두 4 (서버 content_prize.IDEA_FUN_SLOT)
 export const FUN_RANK = 4
 export const FUN_COLOR = '#ff8fc7'
 
-// 등수 이름 — 1등 · 2등 · 3등 · 특별 예능상
+// 등수 이름 — 1등 · 2등 · 3등 · 천운 특별상
 export function rankLabel(rank: number): string {
-  return rank === FUN_RANK ? '특별 예능상' : `${rank}등`
+  return rank === FUN_RANK ? '천운 특별상' : `${rank}등`
 }
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 

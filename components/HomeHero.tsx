@@ -12,7 +12,7 @@ import CardImage from "./CardImage";
 import { maskNickname } from "@/lib/mask";
 import { getFishingLegends } from "@/lib/fishing";
 import LogoMark from "./LogoMark";
-import { FISHING_OPEN, HERO_RAFFLE_IMAGES } from "@/lib/features";
+import { FISHING_BANNER, FISHING_OPEN, HERO_RAFFLE_IMAGES } from "@/lib/features";
 
 // 오픈 기념 배너의 픽셀 말풍선 글씨 — 갈무리11 Bold (OFL 무료 폰트, app/fonts/Galmuri-OFL.md)
 const pixelFont = localFont({
@@ -23,10 +23,11 @@ const pixelFont = localFont({
 
 /*
  * 메인 히어로 — 옆으로 넘기는 배너 (2026-11 오픈)
- *  1. 오픈 기념 혜택 (쌀 응모권) → 응모 보러 가기
- *  2. 서비스 소개 + 지금 진행 중인 실제 응모 상품 한 개 (없으면 "응모 준비 중" 카드)
+ *  1. 구름 낚시 오픈 → 낚시하러 가기 (lib/features.ts FISHING_BANNER로 켜고 끈다)
+ *  2. 오픈 기념 혜택 (쌀 응모권) → 응모 보러 가기
+ *  3. 서비스 소개 + 지금 진행 중인 실제 응모 상품 한 개 (없으면 "응모 준비 중" 카드)
  *     + 진행 중인 쿠지 한 판 (없으면 "쿠지 준비 중") — 늘 두 장, PC는 가로로 · 모바일은 세로로
- *  3. 함께 만드는 천운 (후기/문의) → 후기/문의 남기기
+ *  4. 함께 만드는 천운 (후기/문의) → 후기/문의 남기기
  * 7초마다 자동으로 넘어간다. 손가락으로 누르고 있거나 키보드(Tab)로 배너 안에 들어와 있을 때만 멈춘다.
  * (마우스를 올렸을 때·마우스로 점을 누른 뒤에는 멈추지 않는다 — PC에선 배너가 화면을 거의 채워 마우스가 늘 위에 있어서 "안 넘어간다"고 느껴졌음)
  * 모바일은 손가락으로 밀어 넘긴다. 움직임 줄이기 설정이면 미끄러지는 효과 없이 바로 바뀐다(CSS).
@@ -45,6 +46,7 @@ interface Props {
 
 export default function HomeHero({ featured, loaded }: Props) {
   const slides: { key: string; label: string; node: ReactNode }[] = [
+    ...(FISHING_OPEN && FISHING_BANNER ? [{ key: "fishing", label: "구름 낚시 오픈", node: <FishingSlide /> }] : []),
     { key: "open", label: "천운 오픈 기념 혜택", node: <OpenEventSlide /> },
     { key: "raffle", label: "천운 소개와 진행 중인 응모", node: <RaffleSlide featured={featured} loaded={loaded} /> },
     { key: "feedback", label: "함께 만드는 천운", node: <FeedbackSlide /> },
@@ -134,7 +136,43 @@ export default function HomeHero({ featured, loaded }: Props) {
   );
 }
 
-// ── 1. 오픈 기념 ──
+// ── 1. 구름 낚시 오픈 ──
+function FishingSlide() {
+  return (
+    <div className="home-promo is-fishing">
+      <div className="home-promo-head">
+        <span className="home-promo-badge">NEW CONTENTS</span>
+        <h2 className="home-promo-title">
+          <span>구름 낚시</span> OPEN!
+        </h2>
+        <p className="home-promo-sub">폭풍 구름 바다에 낚싯대를 던져보세요</p>
+      </div>
+
+      <div className="home-promo-art">
+        <Image
+          src="/images/banner/fishing-dragon.png"
+          alt="구름 위에서 낚싯대로 붉은 운룡을 낚아 올리는 픽셀 캐릭터"
+          width={1200}
+          height={928}
+          sizes="(max-width: 860px) 100vw, 600px"
+          priority
+        />
+      </div>
+
+      <ul className="home-promo-body home-promo-benefits">
+        <li><span>1회 던지기 <b>1,000원</b></span></li>
+        <li><span><em>SS</em> <b>운룡</b>부터 <b>쌀 응모권</b>까지 낚아보세요</span></li>
+      </ul>
+
+      <div className="home-promo-cta">
+        <Link className="hero-cta" href="/contents/fishing">낚시하러 가기</Link>
+      </div>
+      <p className="home-promo-note">※ SS·S·A+ 상품은 한정 수량으로, 소진 시 입고 전까지 잠시 비활성화될 수 있어요<span className="pc-only"> · 결제 후 청약철회 제한</span></p>
+    </div>
+  );
+}
+
+// ── 2. 오픈 기념 ──
 function OpenEventSlide() {
   return (
     <div className="home-promo is-open">
@@ -175,7 +213,7 @@ function OpenEventSlide() {
   );
 }
 
-// ── 3. 함께 만드는 천운 ──
+// ── 4. 함께 만드는 천운 ──
 function FeedbackSlide() {
   const desc = (
     <>
@@ -225,7 +263,7 @@ function FeedbackSlide() {
   );
 }
 
-// ── 2. 서비스 소개 + 진행 중인 응모 ──
+// ── 3. 서비스 소개 + 진행 중인 응모 ──
 function RaffleSlide({ featured, loaded }: Props) {
   const kuji = useFeaturedKuji();
   const ready = loaded && kuji !== undefined;

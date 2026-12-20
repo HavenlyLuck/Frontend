@@ -155,7 +155,7 @@ export default function ContentsPage() {
                   ? idea.prizes.filter(p => p.rank !== FUN_RANK).map(p => `${p.rank}등 ${prizeText(p)}`).join(", ")
                   : "상품"}
                 을 드려요.
-                {funPrize && ` 느작없는 아이디어엔 특별 예능상 ${prizeText(funPrize)}!`}
+                {funPrize && ` 센스 있는 아이디어가 있으면 천운 특별상 ${prizeText(funPrize)}!`}
               </div>
               {idea && (
                 <div className="contents-card-meta">
