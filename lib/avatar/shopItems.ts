@@ -10,11 +10,13 @@ import type { SkinId } from './skins'
 // 착용 칸 — 칸마다 아이템 하나. 머리 모양은 무료라 상점 아이템 칸이 아니다.
 // 순서 = 캐릭터 꾸미기 탭 순서
 // hairItem = 상점에서 산 머리 (입으면 무료 머리 모양 대신 이 머리로 그린다)
-export type WearSlot = 'hairItem' | 'skin' | 'top' | 'bottom' | 'hat' | 'shoes' | 'held' | 'back' | 'aura' | 'background'
+// set = 세트 — 상의·하의·모자를 한 벌로 바꾸는 코디 (입으면 그 세 칸은 가려진다. compose.ts layersOf)
+export type WearSlot = 'set' | 'hairItem' | 'skin' | 'top' | 'bottom' | 'hat' | 'shoes' | 'held' | 'back' | 'aura' | 'background'
 export type HairId = 'buns' | 'short'
 
-export const WEAR_SLOTS: WearSlot[] = ['hairItem', 'skin', 'top', 'bottom', 'hat', 'shoes', 'held', 'back', 'aura', 'background']
+export const WEAR_SLOTS: WearSlot[] = ['set', 'hairItem', 'skin', 'top', 'bottom', 'hat', 'shoes', 'held', 'back', 'aura', 'background']
 export const SLOT_LABELS: Record<WearSlot, string> = {
+  set: '세트',
   hairItem: '머리',
   skin: '피부',
   top: '상의',
@@ -51,6 +53,9 @@ export interface AvatarShopItem {
 }
 
 export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
+  // ── 세트 — 그림은 hdExtra.ts에 두 장: id(옷 · 상의 자리) + id-head(머리 장식 · 모자 자리). 머리카락·얼굴은 그대로 ──
+  // 산타 카리나: 빨간 토끼 귀 머리띠(호랑가시 잎) + 흰 털 장식 빨간 드레스
+  { id: 'set-santa-karina', name: '산타 카리나', price: 5000, slot: 'set', ideaBy: '혱*' },
   // ── 피부 — 캐릭터 피부색 (색은 skins.ts). 안 입으면 기본 피부 ──
   { id: 'skin-fair', name: '하얀 피부', price: 1000, slot: 'skin', skin: 'fair', ideaBy: 'D***Y' },
   { id: 'skin-tan', name: '구릿빛 피부', price: 1000, slot: 'skin', skin: 'tan', ideaBy: 'D***Y' },
@@ -327,5 +332,13 @@ export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
     price: 3000,
     slot: 'hairItem',
     fullHead: true,
+  },
+  // 금색 불꽃 갈기 + 끝이 빨강·주황 (그림은 hdExtra.ts — 변환 도구로 가져오고 눈은 기본 눈으로 맞췄다). 눈이 기본 자리라 fullHead가 아니다
+  {
+    id: 'hair-lion-mane',
+    name: '사자갈퀴 머리',
+    price: 3000,
+    slot: 'hairItem',
+    ideaBy: '깡*단',
   },
 ]

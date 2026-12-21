@@ -17,6 +17,7 @@ export interface AvatarConfig {
   hair: HairId // 무료 머리 모양 (hairItem을 입으면 가려진다)
   // 칸마다 착용한 쌀포인트 상점 아이템 id (shopItems.ts). 없으면 기본 그림 그대로
   hairItem?: string
+  set?: string // 세트 — 입으면 상의·하의·모자 대신 세트 그림을 그린다
   skin?: string // 피부색 아이템 (skins.ts) — 없으면 기본 피부
   top?: string
   bottom?: string
@@ -81,7 +82,16 @@ export function avatarKey(c: AvatarConfig): string {
 function layersOf(c: AvatarConfig, blink = false): string[][] {
   // 상점 머리를 입었으면 무료 머리 모양 대신 그 머리를 그린다
   const hair = c.hairItem ?? HAIRS.find(h => h.id === c.hair)?.layer
-  const ids = LAYER_ORDER.map(slot => (slot === 'hairItem' ? hair : c[slot]))
+  // 세트를 입었으면 상의 자리에 세트 옷, 모자 자리에 세트 머리 장식을 그리고 상의·하의·모자는 가린다
+  const ids = LAYER_ORDER.map(slot => {
+    if (slot === 'hairItem') return hair
+    if (c.set) {
+      if (slot === 'bottom') return undefined
+      if (slot === 'top') return c.set
+      if (slot === 'hat') return `${c.set}-head`
+    }
+    return c[slot]
+  })
   return ids.filter((id): id is string => !!id && !!ITEMS[id]).flatMap(id => (blink && FULL_HEAD_BLINK[id] ? [ITEMS[id], FULL_HEAD_BLINK[id]] : [ITEMS[id]]))
 }
 
