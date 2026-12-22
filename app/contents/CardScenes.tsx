@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import PixelAvatar from '@/components/PixelAvatar'
 import { getMyProfile } from '@/lib/api'
 import { getValidSession } from '@/lib/auth'
-import { DEFAULT_AVATAR } from '@/lib/avatar/compose'
+import { DEFAULT_AVATAR, type AvatarConfig } from '@/lib/avatar/compose'
 import { avatarToDataUrl } from '@/lib/avatar/render'
-import { AVATAR_SHOP_ITEMS } from '@/lib/avatar/shopItems'
+import { AVATAR_SHOP_ITEMS, HAIRS, type WearSlot } from '@/lib/avatar/shopItems'
 
 // 컨텐츠 목록 카드 위쪽의 움직이는 장면 — 그리는 코드는 카드가 보일 때 따로 불러온다 (목록 화면이 먼저 뜨게)
 
@@ -56,4 +57,92 @@ export function LightningCardScene() {
     return () => { gone = true; stop() }
   }, [])
   return <canvas ref={ref} className="contents-card-scene" aria-hidden="true" />
+}
+
+// 천운 아바타 아이디어 공모전 — 작은 아바타 셋이 런웨이에 서서 상점에 있는 아이템들로 계속 코디를 갈아입는
+// 패션쇼 느낌. 모델마다 따로 타이머를 돌려, 셋이 같은 타이밍에 한꺼번에 안 바뀌게 시작을 어긋나게 둔다.
+const byItemSlot = (slot: WearSlot) => AVATAR_SHOP_ITEMS.filter(i => i.slot === slot)
+const pickOne = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]
+const chance = (p: number) => Math.random() < p
+
+// 현재 상점 목록에서 무작위로 한 벌 — 머리 모양 · 머리 아이템 · 피부 · 세트 또는 상/하의·모자·신발·소품을 섞는다.
+// 등·오라·배경 칸은 아바타 낱장 그림(PixelAvatar)에는 안 그려지는 칸이라 뺀다(캐릭터 방에서만 보인다).
+function randomLook(): AvatarConfig {
+  const sets = byItemSlot('set')
+  const hair = pickOne(HAIRS).id
+  if (sets.length && chance(0.25)) {
+    const cfg: AvatarConfig = { v: 3, hair, set: pickOne(sets).id }
+    const skins = byItemSlot('skin')
+    if (skins.length && chance(0.4)) cfg.skin = pickOne(skins).id
+    const helds = byItemSlot('held')
+    if (helds.length && chance(0.5)) cfg.held = pickOne(helds).id
+    return cfg
+  }
+  const cfg: AvatarConfig = { v: 3, hair }
+  const hairItems = byItemSlot('hairItem')
+  if (hairItems.length && chance(0.3)) cfg.hairItem = pickOne(hairItems).id
+  const skins = byItemSlot('skin')
+  if (skins.length && chance(0.4)) cfg.skin = pickOne(skins).id
+  const tops = byItemSlot('top')
+  if (tops.length) cfg.top = pickOne(tops).id
+  const bottoms = byItemSlot('bottom')
+  if (bottoms.length && chance(0.5)) cfg.bottom = pickOne(bottoms).id
+  const hats = byItemSlot('hat')
+  if (hats.length && chance(0.5)) cfg.hat = pickOne(hats).id
+  const shoes = byItemSlot('shoes')
+  if (shoes.length && chance(0.5)) cfg.shoes = pickOne(shoes).id
+  const helds = byItemSlot('held')
+  if (helds.length && chance(0.6)) cfg.held = pickOne(helds).id
+  return cfg
+}
+
+const OUTFIT_PERIOD = 2600   // 한 코디를 보여주는 시간(ms)
+const FADE_MS = 220          // 코디가 바뀌는 순간 살짝 페이드
+
+function RunwayModel({ delayMs }: { delayMs: number }) {
+  // 서버와 클라이언트의 첫 렌더가 늘 같아야 해서(무작위는 하이드레이션 어긋남), 마운트 후에만 고른다
+  const [cfg, setCfg] = useState<AvatarConfig | null>(null)
+  const [fading, setFading] = useState(false)
+
+  useEffect(() => {
+    setCfg(randomLook())
+    if (reducedMotion()) return
+    let fadeOut: ReturnType<typeof setTimeout>
+    let interval: ReturnType<typeof setInterval>
+    const changeOutfit = () => {
+      setFading(true)
+      fadeOut = setTimeout(() => {
+        setCfg(randomLook())
+        setFading(false)
+      }, FADE_MS)
+    }
+    const start = setTimeout(() => {
+      changeOutfit()
+      interval = setInterval(changeOutfit, OUTFIT_PERIOD)
+    }, delayMs)
+    return () => { clearTimeout(start); clearTimeout(fadeOut); clearInterval(interval) }
+  }, [delayMs])
+
+  if (!cfg) return <span className="idea-runway-model" />
+
+  return (
+    <span
+      className="idea-runway-model"
+      style={{ animationDelay: `${delayMs / 1000}s`, opacity: fading ? 0 : 1, transition: `opacity ${FADE_MS}ms ease` }}
+    >
+      <PixelAvatar config={cfg} size={56} />
+    </span>
+  )
+}
+
+export function IdeaContestRunway() {
+  return (
+    <div className="idea-runway" aria-hidden="true">
+      <span className="idea-runway-spotlight" />
+      <span className="idea-runway-line" />
+      {[0, 1, 2].map(i => (
+        <RunwayModel key={i} delayMs={i * 700} />
+      ))}
+    </div>
+  )
 }

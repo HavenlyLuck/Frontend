@@ -11,7 +11,7 @@ import { FUN_RANK, getIdeaContest, type IdeaContestCurrent } from "@/lib/ideaCon
 const prizeText = (p: IdeaContestCurrent["prizes"][number]) =>
   !p.kind || p.kind === "ticket" ? `쌀 응모권 ${p.ssal_ticket}장` : p.name ?? "상품";
 import { AVATAR_CONTEST_OPEN, FISHING_NEW, FISHING_OPEN, IDEA_CONTEST_KEYWORD, IDEA_CONTEST_OPEN, IDEA_CONTEST_RENEWED, LIGHTNING_OPEN } from "@/lib/features";
-import { FishingCardScene, LightningCardScene } from "./CardScenes";
+import { FishingCardScene, IdeaContestRunway, LightningCardScene } from "./CardScenes";
 import { getFishingConfig, type FishingConfig } from "@/lib/fishing";
 
 // 아바타로 즐기는 컨텐츠 모음 — 앞으로 생길 컨텐츠도 여기에 카드로 추가한다
@@ -116,14 +116,7 @@ export default function ContentsPage() {
           >
             <div className="contents-card-art">
               {IDEA_CONTEST_KEYWORD?.theme === "christmas" && <span className="xmas-snow" aria-hidden="true" />}
-              {/* 검은 바탕 그림이라 screen으로 겹쳐 바탕을 지운다 */}
-              <img
-                src="/images/idea-contest.png"
-                alt=""
-                width={150}
-                height={150}
-                style={{ mixBlendMode: "screen", borderRadius: 0 }}
-              />
+              <IdeaContestRunway />
             </div>
             <div className="contents-card-body">
               <div className="contents-badges">
@@ -159,14 +152,7 @@ export default function ContentsPage() {
         ) : (
           <div className="contents-card is-soon" aria-disabled="true">
             <div className="contents-card-art">
-              {/* 검은 바탕 그림이라 screen으로 겹쳐 바탕을 지운다 */}
-              <img
-                src="/images/idea-contest.png"
-                alt=""
-                width={150}
-                height={150}
-                style={{ mixBlendMode: "screen", borderRadius: 0 }}
-              />
+              <IdeaContestRunway />
             </div>
             <div className="contents-card-body">
               <span className="contents-badge">COMING SOON</span>
