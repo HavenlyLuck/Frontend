@@ -6,6 +6,7 @@
 
 import { HD_BASE, HD_ITEMS, HD_PALETTE, HD_W } from './hd'
 import { HD_EXTRA_ITEMS, HD_EXTRA_PALETTE, HD_EXTRA_TOP } from './hdExtra'
+import { HAT_VARIANTS } from './hatVariants'
 import { DEFAULT_SKIN, SKIN_TONES } from './skins'
 import { AVATAR_SHOP_ITEMS, HAIRS, LAYER_ORDER, WEAR_SLOTS, type HairId, type WearSlot } from './shopItems'
 
@@ -92,7 +93,85 @@ function layersOf(c: AvatarConfig, blink = false): string[][] {
     }
     return c[slot]
   })
-  return ids.filter((id): id is string => !!id && !!ITEMS[id]).flatMap(id => (blink && FULL_HEAD_BLINK[id] ? [ITEMS[id], FULL_HEAD_BLINK[id]] : [ITEMS[id]]))
+  // 상점 머리 위에 모자를 쓰면 머리 모양에 맞춰 모자를 올리거나, 모자 속에 들어갈 머리를 지운다 (fitHat)
+  const hatId = ids[LAYER_ORDER.indexOf('hat')]
+  const fit = c.hairItem && hatId && ITEMS[c.hairItem] && ITEMS[hatId] ? fitHat(c.hairItem, hatId) : null
+  const rowsOf = (id: string) => (fit && id === c.hairItem ? fit.hair : fit && id === hatId ? fit.hat : ITEMS[id])
+  return ids
+    .filter((id): id is string => !!id && !!ITEMS[id])
+    .flatMap(id => [rowsOf(id), ...(blink && FULL_HEAD_BLINK[id] ? [FULL_HEAD_BLINK[id]] : [])])
+    .filter((rows): rows is string[] => !!rows)
+}
+
+// ── 상점 머리 + 모자 맞추기 ──
+// 모자 그림은 기본 머리 높이에 맞춰 그려져 있어서, 더 높은 머리(불꽃 갈기·원뿔)에 그대로 쓰면 묻히거나 뜬다.
+// 머리 그림에서 꼭대기 높이를 재서 모자를 그만큼 올리고(top·band), 덮는 모자(cover)는 모자 위로 튀어나온 머리를 지운다.
+// 새 머리를 넣어도 따로 적을 것이 없다. 안 맞는 조합만 머리 아이템의 hideHats에 적는다 (shopItems.ts)
+const CROWN_COLS: [number, number] = [15, 22] // 머리 꼭대기를 재는 가운데 열 (옆으로 뻗은 머리카락은 안 센다)
+// 머리띠가 걸치는 머리 폭 (열 하나씩) — 이 중 가장 덜 높아진 열만큼 올린다
+const BAND_COLS: [number, number][] = Array.from({ length: 14 }, (_, i) => [12 + i, 12 + i])
+const isInk = (ch: string | undefined) => !!ch && ch !== '.' && ch !== '-'
+function topRow(rows: string[], cols: [number, number] = [0, HD_W - 1]): number {
+  for (let y = 0; y < rows.length; y++) for (let x = cols[0]; x <= cols[1]; x++) if (isInk(rows[y][x])) return y
+  return rows.length
+}
+const HAT_FIT = new Map(AVATAR_SHOP_ITEMS.filter(i => i.hatFit).map(i => [i.id, i.hatFit!]))
+const HIDE_HATS = new Map(AVATAR_SHOP_ITEMS.filter(i => i.hideHats).map(i => [i.id, new Set(i.hideHats)]))
+
+// 이 머리에서 이 모자가 숨겨지는지 — 꾸미기 화면 안내용
+export function isHatHidden(c: AvatarConfig): boolean {
+  const hatId = c.set ? `${c.set}-head` : c.hat
+  return !!(c.hairItem && hatId && HIDE_HATS.get(c.hairItem)?.has(c.set ?? hatId))
+}
+
+const fitCache = new Map<string, { hair: string[]; hat: string[] | null }>()
+function fitHat(hairId: string, hatId: string): { hair: string[]; hat: string[] | null } {
+  const key = `${hairId}|${hatId}`
+  const hit = fitCache.get(key)
+  if (hit) return hit
+  const hair = ITEMS[hairId]
+  // 이 머리 전용으로 다시 그린 모자가 있으면 그 그림을 그대로 쓴다 (hatVariants.ts)
+  const own = ITEMS[`${hatId}@${hairId}`]
+  const hat = own ?? ITEMS[hatId]
+  const setId = hatId.endsWith('-head') ? hatId.slice(0, -'-head'.length) : null
+  let out: { hair: string[]; hat: string[] | null }
+  if (HIDE_HATS.get(hairId)?.has(setId ?? hatId)) {
+    out = { hair, hat: null }
+  } else if (HAT_FIT.get(hatId) === 'cover') {
+    // 모자 위로 튀어나온 머리를 지운다 (모자 속에 눌러 넣은 모양). 밑에 깔린 기본 머리도 같이 지운다('-').
+    // 지우는 높이는 세로줄마다: 모자가 걸친 줄은 그 줄의 모자 끝까지, 모자 바깥 줄은 모자 맨 아랫단(비니 귀덮개)까지.
+    // (한 높이로 자르면 귀덮개가 가운데보다 길어서 비니 바로 밑 얼굴 한 줄이 지워진다)
+    let brim = 0
+    hat.forEach((row, y) => { if ([...row].some(isInk)) brim = y })
+    const until = Array.from({ length: HD_W }, (_, x) => {
+      for (let y = brim; y >= 0; y--) if (isInk(hat[y][x])) return y
+      return brim
+    })
+    out = { hat, hair: hair.map((row, y) => [...row].map((ch, x) => (y >= until[x] || isInk(hat[y][x]) || ch === '.' ? ch : '-')).join('')) }
+  } else if (own) {
+    out = { hair, hat: own }
+  } else {
+    // 머리 꼭대기가 기본 머리보다 높은 만큼 모자를 올린다 (그림 틀 위로 넘치지 않게).
+    // 얹는 장식(top)은 가운데 꼭대기에 얹고, 머리띠(band)는 머리 폭 전체가 높아진 만큼만 올린다 — 원뿔 끝에 머리띠가 뜨지 않게
+    const isTop = HAT_FIT.get(hatId) === 'top'
+    const cols = isTop ? [CROWN_COLS] : BAND_COLS
+    const rise = Math.min(...cols.map(cs => topRow(BASE_PADDED, cs) - topRow(hair, cs)))
+    const lift = Math.max(0, Math.min(rise, topRow(hat)))
+    let rows = lift ? [...hat.slice(lift), ...hat.slice(0, lift).map(r => '.'.repeat(r.length))] : hat
+    if (lift && isTop) rows = outlined(rows)
+    out = { hair, hat: rows }
+  }
+  fitCache.set(key, out)
+  return out
+}
+
+// 빈 칸 중 그림에 맞닿은 칸을 짙은 선(A)으로 — 금색 왕관이 금색 갈기에 묻히지 않게
+function outlined(rows: string[]): string[] {
+  return rows.map((row, y) => [...row].map((ch, x) => {
+    if (isInk(ch)) return ch
+    const near = [rows[y - 1]?.[x], rows[y + 1]?.[x], row[x - 1], row[x + 1]].some(isInk)
+    return near ? 'A' : ch
+  }).join(''))
 }
 
 // 배경을 깔 때 쓰는 색 (참고 그림의 연두색)
@@ -137,6 +216,8 @@ const ITEMS: Record<string, string[]> = {
     ...(NO_STRIP_ITEMS.has(id) ? rows.slice(HD_EXTRA_TOP, HD_EXTRA_TOP + BODY_H) : stripTile(rows.slice(HD_EXTRA_TOP), true)),
   ]])),
 }
+// 머리 전용 모자 그림 — 위쪽 여유까지 적혀 있고, 모자 아래는 빈 줄로 채운다
+for (const [id, rows] of Object.entries(HAT_VARIANTS)) ITEMS[id] = [...rows, ...Array.from({ length: AVATAR_H - rows.length }, () => '.'.repeat(HD_W))]
 const BASE_PADDED = [...EMPTY_TOP, ...BASE]
 
 // 눈 칸 (그림 좌표) — 양쪽 눈이 세로 4칸씩. 깜빡일 땐 위아래 칸을 피부색으로 덮고 한 줄만 남겨 감은 눈으로 만든다.
