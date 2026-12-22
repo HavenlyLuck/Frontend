@@ -10,7 +10,7 @@ import AvatarItemPreview from '@/components/AvatarItemPreview'
 import { SAMPLE_MY_ENTRY, sampleEntrants } from '@/lib/lightningDraw/sample'
 import { getValidSession } from '@/lib/auth'
 import { getMyAvatarItems, getMyProfile, updateMyAvatar, ApiError } from '@/lib/api'
-import { DEFAULT_AVATAR, avatarKey, normalizeAvatar, withItem, type AvatarConfig, type WearSlot } from '@/lib/avatar/compose'
+import { DEFAULT_AVATAR, avatarKey, isHatHidden, normalizeAvatar, withItem, type AvatarConfig, type WearSlot } from '@/lib/avatar/compose'
 import { AVATAR_SHOP_ITEMS, HAIRS, SLOT_LABELS, WEAR_SLOTS, type AvatarShopItem } from '@/lib/avatar/shopItems'
 import { notifyAvatarUpdated } from '@/lib/avatar/events'
 
@@ -151,6 +151,10 @@ export default function AvatarPage() {
           <button type="button" className="btn-primary avatar-save-btn" disabled={!dirty || saving} onClick={handleSave}>
             {saving ? '저장 중...' : <><CheckIcon size={16} weight="bold" /> 저장하기</>}
           </button>
+          {/* 머리 모양에 도저히 안 맞는 모자는 벗기지 않고 그림에서만 숨긴다 (shopItems.ts hideHats) */}
+          {isHatHidden(draft) && (
+            <div className="avatar-message" style={{ color: 'var(--text-secondary)' }}>지금 머리에는 모자가 안 보여요. 머리를 바꾸면 다시 보여요.</div>
+          )}
           {message && (
             <div className="avatar-message" style={{ color: message.ok ? 'var(--success)' : 'var(--danger)' }}>{message.text}</div>
           )}
