@@ -984,6 +984,9 @@ export interface LedgerOutflow {
   reason: 'raffle_win' | 'kuji_prize' | 'kuji_last_one' | 'store_sale' | 'ssal_shop' | 'storage_convert' | 'return' | 'reclaim' | 'adjust' | 'content_prize'   // content_prize: 번개 피하기 · 공모전 실제 상품 당첨
   adjust_reason?: InventoryAdjustReason | null   // reason=adjust만: 조정 사유
   memo?: string | null                           // reason=adjust만: 조정 메모
+  // reason=content_prize만: 누가 당첨됐는지. TODO(백엔드): 아직 안 보냄 — app/crud/ledger.py 308·321·352행에 user_id·nickname 추가 필요
+  user_id?: number | null
+  nickname?: string | null
 }
 
 export interface LedgerRound {
