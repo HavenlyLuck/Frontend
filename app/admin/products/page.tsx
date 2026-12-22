@@ -850,7 +850,7 @@ export default function AdminProductsPage() {
           description="번개 피하기 · 아이디어 공모전에 걸 상품을 칸마다 골라요. 실제 상품은 당첨되면 그 등록 상품 재고에서 빠져요."
         />
         <div className="admin-toolbar">{tabBar}</div>
-        {adminToken && <ContentPrizesPanel token={adminToken} />}
+        {adminToken && <ContentPrizesPanel token={adminToken} contentWins={sales?.contentWins ?? []} />}
       </div>
     )
   }

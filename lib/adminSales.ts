@@ -1,4 +1,4 @@
-import { getLedger, type LedgerRound, type LedgerSale, type LedgerStorageItem } from './api'
+import { getLedger, type LedgerOutflow, type LedgerRound, type LedgerSale, type LedgerStorageItem } from './api'
 import { shiftDate, todayKey } from './sales'
 
 /*
@@ -32,20 +32,23 @@ export interface SalesSnapshot {
   storeSold: Map<number, number>                    // 상점 상품 id → 팔린 개수 (sold_count가 없을 때 대신)
   raffleWinnerItem: Map<number, LedgerStorageItem>  // 응모 id → 당첨 상품의 보관함 줄
   log: SaleLogEntry[]                               // 최신순
+  contentWins: LedgerOutflow[]                      // 번개 피하기 · 구름 낚시 · 공모전 실제 상품 당첨 — 최신순 (닉네임은 TODO(백엔드))
 }
 
 async function fetchAll(token: string) {
   const today = todayKey()
   const sales: LedgerSale[] = []
+  const outflows: LedgerOutflow[] = []
   const rounds = new Map<string, LedgerRound>()
   for (let from = SALES_START; from <= today; from = shiftDate(from, MAX_SPAN_DAYS + 1)) {
     const end = shiftDate(from, MAX_SPAN_DAYS)
     const data = await getLedger(token, from, end < today ? end : today)
     sales.push(...data.sales)
+    outflows.push(...data.outflows)
     // 회차 숫자(팔린 개수 등)는 기간과 상관없이 지금 값이라 나중 것으로 덮어도 같다
     for (const r of data.rounds) rounds.set(r.round_id, r)
   }
-  return { sales, rounds: [...rounds.values()] }
+  return { sales, outflows, rounds: [...rounds.values()] }
 }
 
 const roundNumber = (roundId: string | null, prefix: string) =>
@@ -65,7 +68,7 @@ function prizeLabels(s: LedgerSale): string[] {
 }
 
 export async function fetchSalesSnapshot(token: string): Promise<SalesSnapshot> {
-  const { sales, rounds } = await fetchAll(token)
+  const { sales, outflows, rounds } = await fetchAll(token)
 
   const storeSold = new Map<number, number>()
   const raffleWinnerItem = new Map<number, LedgerStorageItem>()
@@ -93,7 +96,12 @@ export async function fetchSalesSnapshot(token: string): Promise<SalesSnapshot> 
     }))
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
 
-  return { storeSold, raffleWinnerItem, log }
+  // 되돌리기 · 보관 기한 전환(quantity 음수)은 빼고, 실제로 나간 당첨만 최신순
+  const contentWins = outflows
+    .filter(o => o.reason === 'content_prize' && o.quantity > 0)
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+
+  return { storeSold, raffleWinnerItem, log, contentWins }
 }
 
 // 판매 시각을 한국 시간 "11/28 14:03"으로 (서버 시각은 UTC, 시간대 표시 없이 올 수 있다)

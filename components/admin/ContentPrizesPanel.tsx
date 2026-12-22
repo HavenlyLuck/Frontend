@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { LightbulbIcon, LightningIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { ApiError } from '@/lib/api'
+import { ApiError, type LedgerOutflow } from '@/lib/api'
 import { fetchCatalog, type CatalogItem } from '@/lib/catalog'
+import { formatSaleTime } from '@/lib/adminSales'
 import {
   CONTENT_PRIZE_KIND_LABEL, getContentPrizes, saveContentPrizes,
   type ContentId, type ContentPrizeInput, type ContentPrizeKind, type ContentPrizesResponse,
@@ -60,7 +61,7 @@ function toDrafts(res: ContentPrizesResponse): Draft[] {
   })
 }
 
-export default function ContentPrizesPanel({ token }: { token: string }) {
+export default function ContentPrizesPanel({ token, contentWins }: { token: string; contentWins: LedgerOutflow[] }) {
   const [catalog, setCatalog] = useState<CatalogItem[] | null>(null)
   useEffect(() => {
     fetchCatalog(token).then(setCatalog).catch(() => setCatalog([]))
@@ -72,7 +73,35 @@ export default function ContentPrizesPanel({ token }: { token: string }) {
         <ContentSection key={s.id} token={token} section={s} catalog={catalog} />
       ))}
       <FishingPanel token={token} catalog={catalog} />
+      <ContentWinnersLog wins={contentWins} />
     </div>
+  )
+}
+
+// 당첨 내역 — 번개 피하기 · 구름 낚시 · 공모전으로 실제 상품이 나간 기록 (장부 reason=content_prize). 최신순
+// 닉네임은 아직 백엔드가 안 내려줘서(TODO) 안 뜰 수 있다 — app/crud/ledger.py에 user_id·nickname 추가 필요
+function ContentWinnersLog({ wins }: { wins: LedgerOutflow[] }) {
+  return (
+    <section style={{ border: '1px solid var(--border)', borderRadius: 14, background: 'var(--surface)', padding: '20px 20px 16px' }}>
+      <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>당첨 내역</div>
+      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '4px 0 12px', lineHeight: 1.6 }}>
+        번개 피하기 · 구름 낚시 · 아이디어 공모전에서 실제 상품이 나간 기록이에요 (최신순).
+      </div>
+      {wins.length === 0
+        ? <div style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>아직 당첨 내역이 없어요.</div>
+        : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {wins.map((w, i) => (
+              <div key={`${w.at}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: 13 }}>
+                <span style={{ color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{formatSaleTime(w.at)}</span>
+                <span style={{ fontWeight: 700, color: 'var(--text)' }}>{w.nickname ?? '(닉네임 미연동)'}</span>
+                <span style={{ color: 'var(--text-secondary)' }}>{w.item_name}</span>
+                <span style={{ color: 'var(--text-tertiary)' }}>× {w.quantity}</span>
+              </div>
+            ))}
+          </div>
+        )}
+    </section>
   )
 }
 

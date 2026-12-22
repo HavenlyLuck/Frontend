@@ -2978,6 +2978,50 @@ a.product-card-home.is-soldout:hover .card-draw-hint { background: rgba(242, 80,
 /* 구름 낚시 · 번개 피하기 카드의 움직이는 장면 (app/contents/CardScenes.tsx) */
 .contents-card-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 
+/* 아이디어 공모전 카드: 작은 아바타들이 런웨이에 선 패션쇼 느낌 (app/contents/CardScenes.tsx) */
+.idea-runway {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding-bottom: 14px;
+}
+.idea-runway-spotlight {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 74%;
+  height: 34px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(243, 201, 79, 0.32), transparent 72%);
+  pointer-events: none;
+}
+.idea-runway-line {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 14px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(243, 201, 79, 0.55), transparent);
+  pointer-events: none;
+}
+.idea-runway-model {
+  display: block;
+  animation: idea-runway-strut 1.8s ease-in-out infinite;
+}
+@keyframes idea-runway-strut {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-3px) rotate(-2deg); }
+  50% { transform: translateY(0) rotate(0deg); }
+  75% { transform: translateY(-3px) rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idea-runway-model { animation: none; }
+}
+
 /* 아바타 자랑 대회 */
 .contest-back {
   display: inline-flex;
