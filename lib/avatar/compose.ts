@@ -172,6 +172,8 @@ function alienBlink(): [number, number, string][] {
 const FULL_HEAD_BLINK: Record<string, string[]> = {
   // 원뿔 — 윗눈꺼풀(11행)을 피부로 덮고, 눈(12행)을 한 줄 선으로
   'hair-cone-head': blinkLayer([[11, 14, 'GGG'], [11, 21, 'GGG'], [12, 14, 'DDDG'], [12, 21, 'DDD']]),
+  // 고무신 머리 — 눈동자 위아래(14·16행)를 피부로 덮고, 가운데(15행)만 한 줄 선으로 남긴다 (눈이 아래로 쏠려 보이지 않게)
+  'hair-giyoung': blinkLayer([[14, 15, 'G'], [16, 15, 'G'], [15, 14, 'DDD'], [14, 22, 'G'], [16, 22, 'G'], [15, 21, 'DDD']]),
   // 괴물 — 노란 눈알(10행)을 짙은 눈꺼풀 색으로
   'hair-monster': blinkLayer([[10, 13, 'γγγ'], [10, 20, 'γγγ']]),
   'hair-alien': blinkLayer(alienBlink()),

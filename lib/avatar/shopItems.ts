@@ -205,7 +205,7 @@ export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
   // 2등 — 오른팔을 뻗어 큰 도토리에 손을 얹는다. 발판 자리까지 내려와서 compose.ts NO_STRIP_ITEMS에도 적는다
   {
     id: 'held-acorn',
-    name: '토끼의 도토리',
+    name: '토끼 도토리',
     price: 2000,
     slot: 'held',
     ideaBy: '거**프',
@@ -319,6 +319,15 @@ export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
     slot: 'hairItem',
     fullHead: true,
   },
+  // 아이디어 공모전 12월 1주차 3등 — 검정고무신풍 머리 (애니판 실루엣, 이마 5줄 줄임, 가는 갈색 아치 눈썹)
+  {
+    id: 'hair-giyoung',
+    name: '고무신 머리',
+    price: 3000,
+    slot: 'hairItem',
+    fullHead: true,
+    ideaBy: '거**프',
+  },
   {
     id: 'hair-monster',
     name: '초록 괴물 머리',
@@ -336,7 +345,7 @@ export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
   // 금색 불꽃 갈기 + 끝이 빨강·주황 (그림은 hdExtra.ts — 변환 도구로 가져오고 눈은 기본 눈으로 맞췄다). 눈이 기본 자리라 fullHead가 아니다
   {
     id: 'hair-lion-mane',
-    name: '사자갈퀴 머리',
+    name: '열혈 불꽃 머리',
     price: 3000,
     slot: 'hairItem',
     ideaBy: '깡*단',
