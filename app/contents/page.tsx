@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CrownIcon, FishSimpleIcon, LightningIcon, SparkleIcon, TreeEvergreenIcon, TrophyIcon } from "@phosphor-icons/react";
+import { CrownIcon, FishSimpleIcon, LightningIcon, SparkleIcon, SunHorizonIcon, TreeEvergreenIcon, TrophyIcon } from "@phosphor-icons/react";
+import NewYearScene from "@/components/NewYearScene";
 import PixelAvatar from "@/components/PixelAvatar";
 import { getCurrentContest, type ContestSeason } from "@/lib/avatarContest";
 import { FUN_RANK, getIdeaContest, type IdeaContestCurrent } from "@/lib/ideaContest";
@@ -112,10 +113,11 @@ export default function ContentsPage() {
         {IDEA_CONTEST_OPEN ? (
           <Link
             href="/contents/idea-contest"
-            className={`contents-card is-live${IDEA_CONTEST_KEYWORD?.theme === "christmas" ? " is-xmas" : ""}`}
+            className={`contents-card is-live${IDEA_CONTEST_KEYWORD?.theme === "christmas" ? " is-xmas" : IDEA_CONTEST_KEYWORD?.theme === "newyear" ? " is-newyear" : ""}`}
           >
             <div className="contents-card-art">
               {IDEA_CONTEST_KEYWORD?.theme === "christmas" && <span className="xmas-snow" aria-hidden="true" />}
+              {IDEA_CONTEST_KEYWORD?.theme === "newyear" && <NewYearScene className="newyear-scene" />}
               <IdeaContestRunway />
             </div>
             <div className="contents-card-body">
@@ -129,6 +131,7 @@ export default function ContentsPage() {
               {IDEA_CONTEST_KEYWORD && (
                 <div className="idea-keyword-chip">
                   {IDEA_CONTEST_KEYWORD.theme === "christmas" && <TreeEvergreenIcon size={14} weight="fill" />}
+                  {IDEA_CONTEST_KEYWORD.theme === "newyear" && <SunHorizonIcon size={14} weight="fill" />}
                   이번 주 키워드 <b>{IDEA_CONTEST_KEYWORD.word}</b>
                 </div>
               )}

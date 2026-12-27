@@ -2970,6 +2970,49 @@ a.product-card-home.is-soldout:hover .card-draw-hint { background: rgba(242, 80,
 @media (prefers-reduced-motion: reduce) {
   .xmas-snow { animation: none; }
 }
+
+/* 새해 주 — 옅은 하늘 · 구름 · 산 위로 떠오르는 해 · 기와 돌담 그림(components/NewYearScene.tsx)을 뒤에 깔고 빨강 · 금색 글씨 */
+.newyear-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.contents-card.is-newyear .contents-card-art { background: linear-gradient(180deg, #DCEAF2, #EEF5F8); }
+.contents-card.is-newyear .idea-keyword-chip svg { color: #F08A3C; }
+.contents-card.is-newyear .idea-keyword-chip b { color: #FF6B70; }
+.idea-keyword.is-newyear {
+  border-color: rgba(159, 179, 194, 0.7);
+  background: linear-gradient(180deg, #DCEAF2, #EEF5F8);
+  min-height: 112px;
+}
+/* 키워드 띠는 그림이 높이에 맞춰 오른쪽 아래에 붙는다 (NewYearScene fit="contain") — 모바일은 글씨 아래 여백을 둬 담장이 글씨와 겹치지 않게 */
+
+.idea-keyword.is-newyear .idea-keyword-label { color: #5B7183; }
+.idea-keyword.is-newyear .idea-keyword-word {
+  background: linear-gradient(100deg, #D7263D 10%, #C98A1E 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.idea-keyword.is-newyear .idea-keyword-hint { color: #34414E; }
+.idea-keyword.is-newyear .idea-keyword-icon { color: #EE6A52; }
+/* 구름이 천천히 좌우로 흐른다 */
+.ny-cloud { animation: ny-cloud 9s ease-in-out infinite alternate; transform-box: fill-box; }
+.ny-cloud.is-b { animation-duration: 12s; animation-delay: -4s; }
+.ny-cloud.is-c { animation-duration: 10s; animation-delay: -7s; }
+@keyframes ny-cloud {
+  from { translate: -6px 0; }
+  to { translate: 6px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-cloud { animation: none; }
+}
+@media (max-width: 640px) {
+  .idea-keyword.is-newyear { padding-bottom: 52px; }   /* 담장 · 산이 글씨 아래 여백에 오게 */
+  .idea-keyword.is-newyear .newyear-scene { opacity: 0.85; }
+}
 @media (max-width: 640px) {
   .idea-keyword { padding: 16px; gap: 12px; }
   .idea-keyword-word { font-size: 22px; }

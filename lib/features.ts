@@ -8,11 +8,11 @@ export const CONTENTS_OPEN = true;
 export const IDEA_CONTEST_OPEN = true;
 
 // 아이디어 공모전 이번 주 키워드 — 매주 직접 바꾼다. 컨텐츠 카드와 공모전 페이지 위에 보인다. null이면 키워드 없이 보인다
-//   word: 주제 · hint: 이런 걸 그려 보라는 예시 한 줄 · theme: 'christmas'면 눈 내리는 장식과 빨강 · 초록 색을 입힌다 (다른 주제는 비워 두면 기본 금색)
-export const IDEA_CONTEST_KEYWORD: { word: string; hint: string; theme?: 'christmas' } | null = {
-  word: '크리스마스',
-  hint: '산타 모자, 루돌프 뿔, 트리 장식, 선물 상자처럼 크리스마스가 떠오르는 아이템을 그려 주세요',
-  theme: 'christmas',
+//   word: 주제 · hint: 이런 걸 그려 보라는 예시 한 줄 · theme: 'christmas'면 눈 내리는 장식과 빨강 · 초록, 'newyear'면 해돋이 빛과 떠오르는 금빛 반짝이 · 빨강 · 금색 (비워 두면 기본 금색)
+export const IDEA_CONTEST_KEYWORD: { word: string; hint: string; theme?: 'christmas' | 'newyear' } | null = {
+  word: '새해',
+  hint: '한복, 복주머니, 떡국, 일출, 양(2027 정미년)처럼 새해가 떠오르는 아이템을 그려 주세요',
+  theme: 'newyear',
 };
 
 // 아이디어 공모전 리뉴얼 표시 — 컨텐츠 카드와 페이지에 'RENEWAL' 배지. 충분히 알렸으면 false
