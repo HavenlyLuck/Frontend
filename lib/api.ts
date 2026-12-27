@@ -1041,6 +1041,14 @@ export function reclaimStorageItem(token: string, storageItemId: number) {
 }
 
 // 배송완료 처리 (관리자) — 배송 신청을 안 했어도 '직접 전달'로 바로 배송 완료. 이미 택배로 보낸 건 완료만 찍는다
+// 배송완료 처리 전 확인 — 고른 보관함 상품의 받는 사람 · 배송지 · 택배사 · 송장
+export function getAdminStorageItems(token: string, storageItemIds: number[]) {
+  const qs = storageItemIds.map(id => `ids=${id}`).join('&')
+  return request<AdminShippingItemResponse[]>(`/storage/admin/items?${qs}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
 export function completeStorageItems(token: string, storageItemIds: number[]) {
   return request<{ completed: number }>('/storage/admin/complete', {
     method: 'POST',
@@ -1525,7 +1533,7 @@ export function fundStoreWithFreeTickets(token: string, storeProductId: number, 
 }
 
 // ── 관리자 알림톡 (솔라피) ──
-export type AlimtalkKind = 'raffle_entered' | 'raffle_sold_out' | 'raffle_failed' | 'shipped' | 'raffle_almost' | 'content_won'
+export type AlimtalkKind = 'raffle_entered' | 'raffle_sold_out' | 'raffle_failed' | 'shipped' | 'raffle_almost' | 'content_won' | 'shipping_requested' | 'storage_deadline'
 export type AlimtalkStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'skipped'
 
 export interface AlimtalkMessageResponse {

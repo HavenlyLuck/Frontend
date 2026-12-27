@@ -22,6 +22,8 @@ const KIND_LABELS: Record<AlimtalkKind, string> = {
   shipped: '배송 출발',
   raffle_almost: '응모 80% 달성',
   content_won: '콘텐츠 당첨 안내',
+  shipping_requested: '배송신청 접수',
+  storage_deadline: '보관함 배송신청 기한 안내',
 }
 
 const STATUS_LABELS: Record<AlimtalkStatus, string> = {
@@ -65,6 +67,10 @@ function summary(m: AlimtalkMessageResponse): string {
       return `${name} · ${d.ticket_count}장 · 진행 ${d.sold}/${d.total} (${d.percent}%) · 마감 ${d.ends_at}`
     case 'content_won':
       return `${d.content_name} · ${name}`
+    case 'shipping_requested':
+      return `${name} · 신청 ${d.requested_at}`
+    case 'storage_deadline':
+      return `${name} · 기한 ${d.deadline} (${d.days_left}일 남음)`
   }
 }
 

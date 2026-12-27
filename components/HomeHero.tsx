@@ -24,7 +24,7 @@ const pixelFont = localFont({
 /*
  * 메인 히어로 — 옆으로 넘기는 배너 (2026-11 오픈)
  *  1. 구름 낚시 오픈 → 낚시하러 가기 (lib/features.ts FISHING_BANNER로 켜고 끈다)
- *  2. 오픈 기념 혜택 (쌀 응모권) → 응모 보러 가기
+ *  2. 오픈 기념 혜택 (추천인 등록 · 친구 초대 첫 응모권 구매 시 쌀 응모권) → 응모 보러 가기 · 친구 초대하기
  *  3. 서비스 소개 + 지금 진행 중인 실제 응모 상품 한 개 (없으면 "응모 준비 중" 카드)
  *     + 진행 중인 쿠지 한 판 (없으면 "쿠지 준비 중") — 늘 두 장, PC는 가로로 · 모바일은 세로로
  *  4. 함께 만드는 천운 (후기/문의) → 후기/문의 남기기
@@ -200,15 +200,15 @@ function OpenEventSlide() {
         </div>      </div>
 
       <ul className="home-promo-body home-promo-benefits">
-        <li>회원가입만 해도 <b>쌀 응모권 1장</b> <small>12/26까지</small></li>
-        <li><span className="pc-only">친구를 초대하고, 친구가 첫 결제하면</span><span className="m-only">친구 초대 후 친구가 첫 결제하면</span> <b>쌀 응모권 1장</b></li>
+        <li><span className="pc-only">친구 추천인 코드를 등록하고 첫 응모권을 사면</span><span className="m-only">추천인 등록 후 첫 응모권을 사면</span> <b>쌀 응모권 1장</b></li>
+        <li><span className="pc-only">친구를 초대하고, 친구가 첫 응모권을 사면</span><span className="m-only">친구 초대 후 친구가 첫 응모권을 사면</span> <b>쌀 응모권 1장</b></li>
       </ul>
 
       <div className="home-promo-cta">
         <Link className="hero-cta" href="/eungmo">응모 보러 가기</Link>
-        <Link className="hero-cta is-gold" href="/mypage#attendance">출석체크 하러 가기</Link>
+        <Link className="hero-cta is-gold" href="/mypage/settings#referral">친구 초대하기</Link>
       </div>
-      <p className="home-promo-note"><span className="pc-only">※ 쌀 응모권은 12/26까지 가입 시 1장 지급 · 친구 초대 응모권은 초대한 친구의 첫 결제 후 지급돼요</span><span className="m-only">※ 쌀 응모권은 12/26까지 가입 시 1장 · 친구 초대 응모권은 친구의 첫 결제 후 지급</span></p>
+      <p className="home-promo-note"><span className="pc-only">※ 추천인 코드는 마이페이지 &gt; 설정에서 등록 · 공유할 수 있어요. 첫 응모권 결제가 확인되면 나와 친구에게 1장씩 보관함으로 지급돼요</span><span className="m-only">※ 추천인 코드는 마이페이지 &gt; 설정에서 · 첫 응모권 결제 후 나와 친구에게 1장씩 지급</span></p>
     </div>
   );
 }

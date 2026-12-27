@@ -12,7 +12,7 @@ import {
   PaperclipIcon,
   TicketIcon,
 } from '@phosphor-icons/react'
-import { ApiError, closeKujiSet, getRaffleProducts, createRaffleProduct, type RaffleProductResponse, getStoreProducts, createStoreProduct, getKujiSetsAdmin, createKujiSet, type KujiSetAdminResponse, STORE_CATEGORIES, type StoreCategory, type StoreProductResponse, type LedgerStorageItem, reclaimStorageItem, completeStorageItems } from '@/lib/api'
+import { ApiError, closeKujiSet, getRaffleProducts, createRaffleProduct, type RaffleProductResponse, getStoreProducts, createStoreProduct, getKujiSetsAdmin, createKujiSet, type KujiSetAdminResponse, STORE_CATEGORIES, type StoreCategory, type StoreProductResponse, type LedgerStorageItem, reclaimStorageItem } from '@/lib/api'
 import { isRegular, isSoldOut, isUnlimitedCategory } from '@/lib/storeStock'
 import { AdminPageHeader, useAdminToken } from '@/components/admin/AdminShell'
 import {
@@ -25,6 +25,7 @@ import CatalogPicker from '@/components/admin/CatalogPicker'
 import ContentPrizesPanel from '@/components/admin/ContentPrizesPanel'
 import ProductEditModal, { type EditTarget } from '@/components/admin/ProductEditModal'
 import ProductPhotosModal from '@/components/admin/ProductPhotosModal'
+import CompleteShippingModal from '@/components/admin/CompleteShippingModal'
 import { replaceKujiImage, type GalleryTarget } from '@/lib/productGallery'
 import { fetchSalesSnapshot, formatSaleTime, type SaleLogEntry, type SalesSnapshot } from '@/lib/adminSales'
 
@@ -178,6 +179,7 @@ export default function AdminProductsPage() {
 
   // 판매 종료 · 수량 조정 (lib/productActions.ts)
   const [actionBusy, setActionBusy] = useState<string | null>(null)
+  const [completeIds, setCompleteIds] = useState<number[] | null>(null)   // 배송완료 처리 확인 모달
   // 게시한 상품 고치기 창 (components/admin/ProductEditModal.tsx)
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null)
   function openEditFor(p: Product) {
@@ -334,8 +336,9 @@ export default function AdminProductsPage() {
   }
 
   // 배송완료 처리 — 배송 신청을 안 했어도(직접 건네줌 등) 바로 배송 완료로 바꾼다. 이미 택배로 보낸 건 완료만 찍는다.
+  // 누르면 받는 사람 · 배송지 · 송장을 보여 주는 확인 모달(CompleteShippingModal)을 연다.
   // 응모권으로 바뀌었거나 재고로 되돌린 상품은 빼고, 남은 게 모두 완료면 "배송완료"만 보여 준다
-  function renderComplete(items: LedgerStorageItem[], key: string, whose: string) {
+  function renderComplete(items: LedgerStorageItem[]) {
     const live = items.filter(i => i.status !== 'converted' && i.status !== 'reclaimed')
     if (live.length === 0) return null
     const todo = live.filter(i => !(i.status === 'shipped' && i.delivered))
@@ -346,24 +349,9 @@ export default function AdminProductsPage() {
       <button
         disabled={!!actionBusy}
         style={actionBtn(false)}
-        onClick={() => {
-          const names = todo.map(i => `${i.name} × ${i.quantity}${i.status === 'requested' ? ' (배송 신청됨)' : i.status === 'shipped' ? ' (발송됨)' : ''}`).join('\n')
-          if (!confirm(`배송완료로 처리할까요?\n\n${names}\n\n${whose}에서 '직접 전달 · 배송 완료'로 바뀌고, 배송 신청 없이도 끝난 주문이 돼요.\n알림톡은 보내지 않아요. 되돌릴 수 없어요.`)) return
-          runProductAction(key, async () => {
-            try {
-              await completeStorageItems(adminToken!, todo.map(i => i.storage_item_id))
-            } catch (err) {
-              if (err instanceof ApiError && (err.status === 404 || err.status === 405)) {
-                throw new ApiError(err.status, '서버에 배송완료 처리 기능이 아직 없어요. 백엔드 배포 후 다시 해 주세요.')
-              }
-              throw err
-            } finally {
-              reloadSales()
-            }
-          })
-        }}
+        onClick={() => setCompleteIds(todo.map(i => i.storage_item_id))}
       >
-        {actionBusy === key ? '처리 중...' : '배송완료 처리'}
+        배송완료 처리
       </button>
     )
   }
@@ -378,7 +366,7 @@ export default function AdminProductsPage() {
         const winner = sales?.raffleWinnerItem.get(rp.raffle_product_id)
         if (!winner) return null
         const whose = rp.winner_nickname ? `${rp.winner_nickname}님 보관함` : '당첨자 보관함'
-        return <>{renderComplete([winner], `${key}-complete`, whose)}{renderReclaim([winner], `${key}-reclaim`, whose)}</>
+        return <>{renderComplete([winner])}{renderReclaim([winner], `${key}-reclaim`, whose)}</>
       }
       // 상태는 가운데 칸(productStatus)에 이미 보이니, 할 수 있는 일이 없으면 비워 둔다
       if (rp.status !== 'open' || rp.remaining_slots <= 0) return null
@@ -1335,7 +1323,7 @@ export default function AdminProductsPage() {
                       {e.kind === 'kuji' && e.prizes.length > 0 && <div className="admin-prow-sub">{e.prizes.join(' · ')}</div>}
                     </div>
                     <div className="admin-prow-actions">
-                      {renderComplete(e.storageItems, `log-${e.id}-complete`, e.kind === 'kuji' ? '당첨된 사람 보관함' : '구매한 사람 보관함')}
+                      {renderComplete(e.storageItems)}
                       {e.kind !== 'kuji' && renderReclaim(e.storageItems, `log-${e.id}-reclaim`, '구매한 사람 보관함')}
                     </div>
                   </div>
@@ -1391,6 +1379,15 @@ export default function AdminProductsPage() {
             ))}
             <button onClick={() => setProductPage(currentPage + 1)} disabled={currentPage === pageCount} aria-label="다음 페이지">›</button>
           </div>
+        )}
+
+        {completeIds && adminToken && (
+          <CompleteShippingModal
+            token={adminToken}
+            storageItemIds={completeIds}
+            onClose={() => setCompleteIds(null)}
+            onDone={reloadSales}
+          />
         )}
 
         {photoTarget && adminToken && (() => {

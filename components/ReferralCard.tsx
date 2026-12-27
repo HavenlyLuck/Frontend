@@ -55,10 +55,10 @@ export default function ReferralCard() {
 
   if (failed) return null
   // 불러오는 동안 카드 자리를 비워 둔다 — 없다가 생기면 아래 카드(비밀번호 변경 등)가 밀려 내려간다
-  if (!info) return <div className="referral-card-placeholder" style={card} aria-hidden="true" />
+  if (!info) return <div id="referral" className="referral-card-placeholder" style={card} aria-hidden="true" />
 
   return (
-    <div style={card}>
+    <div id="referral" style={card}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>
         <GiftIcon size={17} weight="fill" color="var(--accent)" /> 친구 추천
       </div>
