@@ -3,8 +3,9 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import {
-  CaretLeftIcon, CheckCircleIcon, CrownIcon, HeartIcon, LightbulbIcon, MaskHappyIcon, PaintBrushIcon, PencilSimpleIcon, TrashIcon, TreeEvergreenIcon, XIcon,
+  CaretLeftIcon, CheckCircleIcon, CrownIcon, HeartIcon, LightbulbIcon, MaskHappyIcon, PaintBrushIcon, PencilSimpleIcon, SunHorizonIcon, TrashIcon, TreeEvergreenIcon, XIcon,
 } from '@phosphor-icons/react'
+import NewYearScene from '@/components/NewYearScene'
 import DrawingPad from '@/components/DrawingPad'
 import EmojiIcon from '@/components/EmojiIcon'
 import { getValidSession, promptSignup } from '@/lib/auth'
@@ -181,9 +182,11 @@ export default function IdeaContestPage() {
 
       {/* 이번 주 키워드 — lib/features.ts IDEA_CONTEST_KEYWORD (매주 직접 바꾼다) */}
       {IDEA_CONTEST_KEYWORD && (
-        <div className={`idea-keyword${IDEA_CONTEST_KEYWORD.theme === 'christmas' ? ' is-xmas' : ''}`}>
+        <div className={`idea-keyword${IDEA_CONTEST_KEYWORD.theme === 'christmas' ? ' is-xmas' : IDEA_CONTEST_KEYWORD.theme === 'newyear' ? ' is-newyear' : ''}`}>
           {IDEA_CONTEST_KEYWORD.theme === 'christmas' && <span className="xmas-snow" aria-hidden="true" />}
           {IDEA_CONTEST_KEYWORD.theme === 'christmas' && <TreeEvergreenIcon className="idea-keyword-icon" size={40} weight="fill" aria-hidden="true" />}
+          {IDEA_CONTEST_KEYWORD.theme === 'newyear' && <NewYearScene className="newyear-scene" fit="contain" />}
+          {IDEA_CONTEST_KEYWORD.theme === 'newyear' && <SunHorizonIcon className="idea-keyword-icon" size={40} weight="fill" aria-hidden="true" />}
           <div>
             <div className="idea-keyword-label">이번 주 키워드</div>
             <div className="idea-keyword-word">{IDEA_CONTEST_KEYWORD.word}</div>
