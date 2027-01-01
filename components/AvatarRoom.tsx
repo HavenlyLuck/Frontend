@@ -23,8 +23,9 @@ const AVATAR_X = Math.round((WORLD - AVATAR_W) / 2)
 const AVATAR_Y = ROOM_FLOOR_Y * ROOM_SCALE - 1 - AVATAR_FEET_ROW
 // 오라·등 장식 기준점 — 머리 가운데(그림 11행쯤), 발바닥
 // 작은 칸(휴대폰 상점 미리보기·아이템 썸네일)에서는 방 전체를 넣으면 캐릭터가 점처럼 작아져서,
-// 캐릭터 둘레 60칸 안팎만 잘라 크게 보여준다 (가로 가운데, 바닥까지). 칸이 뭉개지거나 빠지지 않게 정수배로만 키운다
-const CLOSE_UP = 56 // 잘라 보여줄 최소 칸 수
+// 캐릭터 둘레만 잘라 크게 보여준다 (가로 가운데, 바닥까지). 칸이 뭉개지거나 빠지지 않게 정수배로만 키운다
+// 벽난로 양말처럼 선반 장식이 위에서 16행쯤부터 있어서, 너무 빡빡하게 자르면 배경 아이템이 통째로 잘려 안 보인다
+const CLOSE_UP = 84 // 잘라 보여줄 최소 칸 수
 const CLOSE_UP_BELOW_PX = 150
 const AURA_ANCHOR: AuraAnchor = { cx: WORLD / 2, headY: AVATAR_Y + AVATAR_TOP_PAD + 11, feetY: AVATAR_Y + AVATAR_FEET_ROW }
 
