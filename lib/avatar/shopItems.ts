@@ -66,6 +66,8 @@ export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
   // ── 세트 — 그림은 hdExtra.ts에 두 장: id(옷 · 상의 자리) + id-head(머리 장식 · 모자 자리). 머리카락·얼굴은 그대로 ──
   // 산타 카리나: 빨간 토끼 귀 머리띠(호랑가시 잎) + 흰 털 장식 빨간 드레스
   { id: 'set-santa-karina', name: '산타 카리나', price: 5000, slot: 'set', ideaBy: '혱*' },
+  // 제4회 공모전 1등 — 손발 없이 옷 안에 쏙 들어가는 눈사람 코스프레 (후드·목도리·단추·나뭇가지 팔). 발판 자리까지 내려와서 compose.ts NO_STRIP_ITEMS에도 적는다
+  { id: 'set-snowman', name: '통통 눈사람 세트', price: 5000, slot: 'set', ideaBy: 't******9' },
   // ── 피부 — 캐릭터 피부색 (색은 skins.ts). 안 입으면 기본 피부 ──
   { id: 'skin-fair', name: '하얀 피부', price: 1000, slot: 'skin', skin: 'fair', ideaBy: 'D***Y' },
   { id: 'skin-tan', name: '구릿빛 피부', price: 1000, slot: 'skin', skin: 'tan', ideaBy: 'D***Y' },
@@ -253,6 +255,24 @@ export const AVATAR_SHOP_ITEMS: AvatarShopItem[] = [
     slot: 'background',
     room: 'sunset',
     ideaBy: 'D***Y',
+  },
+  // 제4회 공모전 2등 — 눈 내리는 크리스마스 (그림 파일 + 내리는 눈 움직임, rooms.ts)
+  {
+    id: 'bg-xmas-snow',
+    name: '눈 오는 크리스마스',
+    price: 5000,
+    slot: 'background',
+    room: 'xmas',
+    ideaBy: '거**프',
+  },
+  // 제4회 공모전 3등 — 양말 걸린 벽난로 (그림 파일 + 불꽃 일렁임 움직임, rooms.ts)
+  {
+    id: 'bg-fireplace',
+    name: '양말 걸린 벽난로',
+    price: 5000,
+    slot: 'background',
+    room: 'fireplace',
+    ideaBy: '토*쓰',
   },
   {
     id: 'top-neko-hoodie',

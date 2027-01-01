@@ -3,12 +3,14 @@
 
 import { hash01 } from '@/lib/lightningDraw/scene'
 
-export type RoomBackgroundId = 'case' | 'stage' | 'night' | 'park' | 'sunset'
+export type RoomBackgroundId = 'case' | 'stage' | 'night' | 'park' | 'sunset' | 'xmas' | 'fireplace'
 export const DEFAULT_ROOM_BACKGROUND: RoomBackgroundId = 'case'
 
 // 그림 파일로 된 배경 — 96×96(방과 같은 크기) 픽셀 그림을 방 전체에 깐다
 const IMAGE_ROOMS: Partial<Record<RoomBackgroundId, string>> = {
   sunset: '/images/avatar-rooms/sunset-sea.png', // 아이디어 공모전 11월 5주차 3등 "노을진 바다" — 물결은 animateSunset이 움직인다
+  xmas: '/images/avatar-rooms/xmas-snow.png', // 아이디어 공모전 4회차 2등 "눈 오는 크리스마스" — 눈은 animateXmas가 움직인다
+  fireplace: '/images/avatar-rooms/fireplace.png', // 아이디어 공모전 4회차 3등 "양말 걸린 벽난로" — 불꽃은 animateFireplace가 움직인다
 }
 const roomImages = new Map<RoomBackgroundId, HTMLImageElement>()
 
@@ -252,6 +254,26 @@ function animateSunset(ctx: CanvasRenderingContext2D, img: HTMLImageElement, t: 
   ctx.globalAlpha = 1
 }
 
+// 눈 오는 크리스마스 — 그림 위로 눈송이 18개가 좌우로 살짝 흔들리며 떨어진다
+function animateXmas(ctx: CanvasRenderingContext2D, t: number) {
+  for (let i = 0; i < 18; i++) {
+    const y = Math.floor((t / 70 + i * 29) % 96)
+    const x = Math.round((i * 53 + 7) % 96 + 1.5 * Math.sin(t / 800 + i * 1.7))
+    if (y > 88) continue
+    ctx.globalAlpha = i % 3 === 0 ? 0.55 : 0.9
+    rect(ctx, i % 4 === 0 ? '#dfe9ff' : '#ffffff', x, y, 1, 1)
+  }
+  ctx.globalAlpha = 1
+}
+
+// 양말 걸린 벽난로 — 화구 안쪽 불꽃이 줄마다 좌우로 흔들린다 (바닥 불빛 깜빡임은 거슬려서 뺐다)
+function animateFireplace(ctx: CanvasRenderingContext2D, img: HTMLImageElement, t: number) {
+  for (let y = 34; y <= 52; y++) {
+    const f = Math.round(0.9 * Math.sin(t / 110 + y * 1.1))
+    if (f) ctx.drawImage(img, 37, y, 23, 1, 37 + f, y, 23, 1)
+  }
+}
+
 export function drawRoom(ctx: CanvasRenderingContext2D, id: RoomBackgroundId, t: number) {
   const W = ROOM
   const H = ROOM
@@ -265,6 +287,8 @@ export function drawRoom(ctx: CanvasRenderingContext2D, id: RoomBackgroundId, t:
     ctx.imageSmoothingEnabled = false
     ctx.drawImage(img, 0, 0, W, H)
     if (id === 'sunset') animateSunset(ctx, img, t)
+    if (id === 'xmas') animateXmas(ctx, t)
+    if (id === 'fireplace') animateFireplace(ctx, img, t)
   } else {
     // 불러오는 동안은 어두운 바탕만 깐다
     rect(ctx, '#1d1f27', 0, 0, W, H)
